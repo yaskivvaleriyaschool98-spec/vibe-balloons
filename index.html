@@ -37,6 +37,7 @@ h1 i{font-style:italic}
 .ceilbtn{border:0;border-radius:999px;padding:8px 14px;font:600 13px Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.92);color:#55006D;box-shadow:0 4px 14px rgba(85,0,109,.18);cursor:pointer;display:none}
 .ceilbtn.on{background:#55006D;color:#fff}
 #svg .tap{cursor:pointer}
+#svg .drag,#svg .bl{touch-action:none;cursor:grab}
 .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a4a9e;font-size:14px;padding:40px;pointer-events:none}
 .sec{margin-top:18px}
 .auto{background:linear-gradient(135deg,#fff,#f8ecfc);border:2px solid #ecd6f3;border-radius:18px;padding:14px}
@@ -89,7 +90,7 @@ h1 i{font-style:italic}
 <body>
 <div class="wrap">
   <header><h1>Зберіть <i>свою композицію</i></h1><span class="brand">VIBE BALLOONS</span></header>
-  <div class="stage"><svg id="svg" viewBox="0 0 400 440" role="img" aria-label="Візуалізація композиції"></svg><div class="empty" id="empty">Оберіть кульки нижче —<br>композиція з'явиться тут 🎈</div></div><div class="ceilwrap"><button class="ceilbtn" id="ceilbtn" type="button">☁️ Під стелю</button><div class="pickhint" id="pickhint">👆 Натисніть на кульку, щоб додати стрічку, бантики або видалити</div></div>
+  <div class="stage"><svg id="svg" viewBox="0 0 400 440" role="img" aria-label="Візуалізація композиції"></svg><div class="empty" id="empty">Оберіть кульки нижче —<br>композиція з'явиться тут 🎈</div></div><div class="ceilwrap"><button class="ceilbtn" id="ceilbtn" type="button">☁️ Під стелю</button><button class="ceilbtn" id="splitbtn" type="button">🎈🎈 Розділити на 2 фонтани</button><div class="pickhint" id="pickhint">👆 Натисніть на кульку — стрічка, бантики, видалити. Перетягніть кульку, щоб поміняти місцями, або тягарець — щоб посунути</div></div>
 
   <div class="sec auto"><div class="lab">✨ ЗБЕРУ ЗА ВАС</div><div class="autobox"><textarea id="autoq" rows="2" placeholder="Напр.: хлопчику 5 років, динозаври, бюджет 1500"></textarea><button id="autogo" type="button">Зібрати</button></div><div class="autohint">Напишіть, для кого свято, вік, тему, кольори й бюджет — я підберу композицію, а ви зможете змінити будь-що 💜</div></div>
   <div class="sec"><div class="lab">ТИП КУЛЬКИ</div><div class="types" id="types"></div></div>
@@ -160,12 +161,29 @@ function bgSVG(m){
     body:`<rect width="400" height="440" fill="url(#bgw)"/><ellipse cx="200" cy="415" rx="230" ry="40" fill="#fff" opacity=".35" filter="url(#bgb2)"/>`+fin};
 }
 function setBg(m){bgMode=m;try{localStorage.setItem('vb_bg',m);}catch(e){}document.querySelectorAll('.bgbtn').forEach(b=>b.classList.toggle('on',b.dataset.bg===m));draw();}
-let ceilMode=false;
+let ceilMode=false, splitMode=false, slotOrder=[], offs={}, suppressClick=false, dragS=null;
+function applyOffs(){ const svg=$('svg'); svg.querySelectorAll('[data-g]').forEach(g=>{const o=ceilMode?0:(offs[g.dataset.g]||0); if(o) g.setAttribute('transform',`translate(${o.toFixed(1)} 0)`); else g.removeAttribute('transform');}); }
+function svgPt(e){ const svg=$('svg'), p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function initDrag(){ const svg=$('svg'); try{ tg&&tg.disableVerticalSwipes&&tg.disableVerticalSwipes(); }catch(e){}
+  svg.addEventListener('pointerdown',e=>{ if(ceilMode) return; const w=e.target.closest('.drag'), b=w?null:e.target.closest('.bl'); if(!w&&!b) return;
+    const pt=svgPt(e); const g=w?w.dataset.g:(b.parentNode&&b.parentNode.dataset?b.parentNode.dataset.g:''); dragS={w:!!w,el:w||b,g,x0:pt.x,y0:pt.y,moved:false,base:offs[g]||0,id:e.pointerId}; });
+  svg.addEventListener('pointermove',e=>{ if(!dragS) return; const pt=svgPt(e), dx=pt.x-dragS.x0, dy=pt.y-dragS.y0;
+    if(!dragS.moved){ if(Math.hypot(dx,dy)<5) return; dragS.moved=true; try{svg.setPointerCapture(dragS.id);}catch(_){} if(!dragS.w){ dragS.el.style.transition='none'; dragS.el.style.opacity='.85'; } }
+    e.preventDefault();
+    if(dragS.w){ const o=Math.max(-190,Math.min(190,dragS.base+dx)); dragS.cur=o; svg.querySelectorAll(`[data-g="${dragS.g}"]`).forEach(g=>g.setAttribute('transform',`translate(${o.toFixed(1)} 0)`)); }
+    else dragS.el.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`; },{passive:false});
+  const end=e=>{ if(!dragS) return; const d=dragS; dragS=null; if(!d.moved) return; suppressClick=true; setTimeout(()=>suppressClick=false,80);
+    if(d.w){ offs[d.g]=d.cur||0; return; }
+    d.el.style.transform='none'; d.el.style.opacity=''; d.el.style.transition='';
+    const under=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&x.closest('.bl')).find(x=>x&&x!==d.el);
+    if(under){ const a=+d.el.dataset.s, b=+under.dataset.s; const t=slotOrder[a]; slotOrder[a]=slotOrder[b]; slotOrder[b]=t; draw(); toast('Поміняла кульки місцями 💜'); } };
+  svg.addEventListener('pointerup',end); svg.addEventListener('pointercancel',end); }
 function toggleCeil(){ceilMode=!ceilMode;const svg=$('svg');
   svg.querySelectorAll('.bl').forEach(g=>g.style.transform=ceilMode?g.dataset.t:'none');
   svg.querySelectorAll('.st').forEach(p=>{const d=ceilMode?p.dataset.b:p.dataset.a;p.style.d=`path('${d}')`;p.setAttribute('d',d);});
   svg.querySelectorAll('.wtb').forEach(g=>g.style.opacity=ceilMode?0:1);
   svg.querySelectorAll('.ceil').forEach(g=>g.style.opacity=ceilMode?1:0);
+  applyOffs(); { const sb=$('splitbtn'); if(sb) sb.style.display=(!ceilMode&&(splitMode||svg.querySelectorAll('.bl').length>=6))?'block':'none'; }
   const cb=$('ceilbtn');cb.classList.toggle('on',ceilMode);cb.textContent=ceilMode?'🎈 Композицією':'☁️ Під стелю';}
 let type=TYPES[0], color=PASTEL[0], qty=1, items=[];
 const $=id=>document.getElementById(id);
@@ -379,53 +397,58 @@ function draw(){
   const dimCm=o=>{if(o.fig){const ar=o.i.c[3], cm=Math.max(...o.i.c[4].match(/\d+/g).map(Number)); return ar>=1?[cm,cm/ar]:[cm*ar,cm];}
     const h=o.T.big?100:80; const ph=o.i.c[2]&&FLEXA[o.i.c[2]+o.d]; return [h*(ph?FLEXA[o.i.c[2]+o.d]:0.62),h];};
   // ФОНТАН за схемою: ряди знизу вгору; у ряду з 3 центральна кулька нижче й попереду, бокові вище й нахилені
-  const rowsUp = N<=0?[]: N===1?[1]: N===2?[1,1]: N===3?[1,1,1]: N===4?[1,2,1]: N===5?[1,2,2]: N===6?[2,2,2]: 
-    (()=>{const r=[];let left=N-3;while(left>=3){r.push(3);left-=3;} // знизу ряди по 3, далі 2, зверху 1
+  const fpOf=n=>{const rowsUp = n<=0?[]: n===1?[1]: n===2?[1,1]: n===3?[1,1,1]: n===4?[1,2,1]: n===5?[1,2,2]: n===6?[2,2,2]: 
+    (()=>{const r=[];let left=n-3;while(left>=3){r.push(3);left-=3;} // знизу ряди по 3, далі 2, зверху 1
       if(left===1){r.push(3,1);} else if(left===2){r.push(2,2,1);} else r.push(2,1); return r;})();
   const FP=[]; {let y=0; rowsUp.forEach((c,ri)=>{const zig=(ri%2?1:-1);
     if(c===3){[-1,0,1].forEach(j=>FP.push({x:j*1.0+zig*0.06, y:y-(j?0.34:0), rot:j*9, ri, j}));}
     else if(c===2){[-1,1].forEach(j=>FP.push({x:j*0.55+zig*0.14, y:y-(j===zig?0.18:0), rot:j*6, ri, j}));}
     else {const top=ri===rowsUp.length-1&&ri>0; FP.push({x: (ri===0||top)?0: zig*0.42, y:y, rot: (ri===0||top)?0: zig*7, ri, j:0});}
     y-= (rowsUp[ri+1]===3||c===3)?1.22:1.02; });}
-  const fx0=Math.min(...FP.map(p=>p.x),0), fx1=Math.max(...FP.map(p=>p.x),0), fy0=Math.min(...FP.map(p=>p.y),0);
+  const fx0=Math.min(...FP.map(p=>p.x),0), fx1=Math.max(...FP.map(p=>p.x),0), fy0=Math.min(...FP.map(p=>p.y),0); return {rowsUp,FP,fx0,fx1,fy0};};
+  const NF=(splitMode&&N>=4)?[Math.ceil(N/2),Math.floor(N/2)]:[N], two=NF.length===2, FPS=NF.map(fpOf);
   const LAT=30/2.25*1.3; // латекс трохи збільшено візуально // R (px) = LAT * s
-  const wf1 = N? ((fx1-fx0)+2.1)*LAT : 0, hf1 = N? ((0-fy0)+2.3)*LAT : 0;
+  const wfs=FPS.map((f,q)=>NF[q]?((f.fx1-f.fx0)+2.1)*LAT:0), hf1=N?Math.max(...FPS.map((f,q)=>NF[q]?((0-f.fy0)+2.3)*LAT:0)):0;
   const gapD=6, OV=(N&&digs.length)?0.72:1; // фонтан трохи заходить за цифри
-  const gapF=0;
+  const gapF=two&&!digs.length?12:0, wfT=(two?wfs[0]+wfs[1]:wfs[0])*OV;
   const wd1 = digs.reduce((t,o)=>t+dimCm(o)[0],0), hd1 = digs.reduce((t,o)=>Math.max(t,dimCm(o)[1]),0);
   const gapsW = gapD*Math.max(0,digs.length-1)+gapF;
   const bottomY = GY-70, DB = GY-62; // низ букета і низ цифр/фігур
   let sc = 2.0; // єдиний масштаб: см → px, пропорційно до кімнати
   if(hf1) sc=Math.min(sc,(bottomY-18)/hf1);
   if(hd1) sc=Math.min(sc,(DB-16)/hd1);
-  if(wf1+wd1) sc=Math.min(sc,(392-gapsW)/(wf1*OV+wd1));
-  const Wtot=(wf1*OV+wd1)*sc+gapsW; let x0=(400-Wtot)/2;
-  const bx = N? x0+wf1*sc/2 : 200, ay2=GY-6;
-  let dx = N? x0+wf1*OV*sc+gapF : x0;
-  digs.forEach((o,k)=>{const [wc,hc]=dimCm(o); const w=wc*sc, h=hc*sc; const ph=!o.fig&&o.i.c[2]&&FLEXA[o.i.c[2]+o.d];
+  if(wfT+wd1) sc=Math.min(sc,(392-gapsW)/(wfT+wd1));
+  const Wtot=(wfT+wd1)*sc+gapsW; let x0=(400-Wtot)/2;
+  const bxs=[N? x0+wfs[0]*sc/2 : 200], bx=bxs[0], ay2=GY-6;
+  let dx = N? x0+wfs[0]*OV*sc+(two?0:gapF) : x0;
+  digs.forEach((o,k)=>{const L0=back.length; const [wc,hc]=dimCm(o); const w=wc*sc, h=hc*sc; const ph=!o.fig&&o.i.c[2]&&FLEXA[o.i.c[2]+o.d];
     let bodyD, bottom, top=DB-h;
     if(o.fig){ top=DB-h-(hd1*sc-h)*0.35; bodyD=`<image href="${o.i.c[2]}" x="${dx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; bottom=top+h*0.96; }
     else if(ph){ bodyD=`<image href="real/flex/${o.i.c[2]}${o.d}.webp" x="${dx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; bottom=top+h*0.98; }
     else { const g=number(dx+w/2, top+h*0.88, h*0.95, o.d, {c:[o.i.c[0],o.i.c[1]]}); defs+=g.defs; bodyD=g.body; bottom=top+h*0.92; }
     const rx=dx+w*0.5, wx = rx + (k%2?4:-4);
     back+=`<path d="M${rx.toFixed(1)},${bottom.toFixed(1)} C${(rx+5).toFixed(1)},${((bottom+GY)/2).toFixed(1)} ${(wx-5).toFixed(1)},${((bottom+GY)/2+20).toFixed(1)} ${wx.toFixed(1)},${GY-6}" stroke="#e9e2d6" stroke-width="1.6" fill="none"/>`+`<g class="pick" data-k="${items.indexOf(o.i)}">${bodyD}</g>`;
+    back=back.slice(0,L0)+`<g data-g="d${k}">`+back.slice(L0)+'</g>';
     o.wx=wx; dx+=w+gapD; });
-  let weights=digs.map(o=>wt(o.wx)).join('');
+  if(two) bxs[1]= digs.length? (dx-gapD) - wfs[1]*(1-OV)*sc + wfs[1]*sc/2 : x0+wfs[0]*sc+gapF+wfs[1]*sc/2;
+  let weights=digs.map((o,k)=>`<g class="wtb tap drag" data-g="d${k}" style="opacity:${ceilMode?0:1}">${wt(o.wx)}</g>`).join('');
   // букет-фонтан: щільна вертикальна колона рядами по 2–3 кульки
   const groups=[];balls.forEach(bb=>{let g=groups.find(g=>g.i===bb.i);if(!g)groups.push(g={i:bb.i,a:[]});g.a.push(bb);});
   const mix=[];let left=true;while(left){left=false;groups.forEach(g=>{if(g.a.length){mix.push(g.a.shift());left=true;}});}
   let R = LAT*sc;
-  const fcx=(fx0+fx1)/2;
-  balls.length=0; {let k=0; rowsUp.forEach((c,ri)=>{const sl=mix.slice(k,k+c); for(let j=0;j<c;j++) balls.push(sl[(j+ri)%c]); k+=c;});}
-  const pts=FP.map(p=>[bx+(p.x-fcx)*R, bottomY - R*1.12 + p.y*R, p.rot]);
-  { const zi=pts.map((p,k)=>k).sort((a,b)=>pts[a][1]-pts[b][1]); const P2=zi.map(k=>pts[k]), B2=zi.map(k=>balls[k]); pts.splice(0,pts.length,...P2); balls.splice(0,balls.length,...B2); } // верхні кульки позаду
+  const mixF=NF.map(()=>[]); mix.forEach((b,k)=>mixF[two?k%2:0].push(b));
+  balls.length=0; const pts=[], pbx=[], pfi=[];
+  FPS.forEach((f,fi)=>{const fcx=(f.fx0+f.fx1)/2, mx=mixF[fi]; let k=0; f.rowsUp.forEach((c,ri)=>{const sl=mx.slice(k,k+c); for(let j=0;j<c;j++) balls.push(sl[(j+ri)%c]); k+=c;}); f.FP.forEach(p=>{pts.push([bxs[fi]+(p.x-fcx)*R, bottomY - R*1.12 + p.y*R, p.rot]); pbx.push(bxs[fi]); pfi.push(fi);});});
+  if(slotOrder.length!==balls.length) slotOrder=balls.map((b,k)=>k); else { const B0=balls.slice(); slotOrder.forEach((src,k)=>{balls[k]=B0[src];}); }
+  const slot=balls.map((b,k)=>k);
+  { const zi=pts.map((p,k)=>k).sort((a,b)=>pts[a][1]-pts[b][1]); const P2=zi.map(k=>pts[k]), B2=zi.map(k=>balls[k]), X2=zi.map(k=>pbx[k]), F2=zi.map(k=>pfi[k]), S2=zi.map(k=>slot[k]); pts.splice(0,pts.length,...P2); balls.splice(0,balls.length,...B2); pbx.splice(0,pbx.length,...X2); pfi.splice(0,pfi.length,...F2); slot.splice(0,slot.length,...S2); }
   // позиції під стелею
   const cr = Math.min(R, N>14? 30 : 36), perC = Math.max(1,Math.floor(372/(cr*1.75))), rowsC=Math.ceil(N/perC);
   // під стелею: усі кульки в один ряд, рівномірно по всій ширині; через одну — трохи далі (менші), щоб було видно глибину
   const cpos=[]; { const step=Math.min(cr*1.9, 364/Math.max(1,N)); const x0=200-step*(N-1)/2;
     for(let k=0;k<N;k++){ const far=N*cr*1.9>364 && k%2===1, s=far?.86:1; cpos.push([x0+k*step, cr*1.12*s+2+(far?5:0)+((k*5)%3)*1.5, s]); } }
   const ord=balls.map((b,k)=>k).sort((p,q)=>((p*7)%N)-((q*7)%N));
-  pts.forEach(([x,y,rot],k)=>{const bb=balls[k]; const r=R*(0.97+((k*7)%3)*0.02);
+  pts.forEach(([x,y,rot],k)=>{const bb=balls[k], bx=pbx[k], LS=strings.length, LF=front.length; const r=R*(0.97+((k*7)%3)*0.02);
     const [tx,ty,cs]=cpos[ord[k]]; const sc=cr*cs/R; 
     const ey=ty+cr*cs*1.1, NS=16; const rbx=(Object.assign({},bb.i,bb.d||{}).rib||''), len=rbx==='rain'?300+((k*7)%3)*12:240+((k*7)%3)*5;
     // s0: та сама крива до тягарця, але розбита на NS шматків; s1: кручена стрічка під стелею (однакова кількість команд для плавної анімації)
@@ -443,17 +466,20 @@ function draw(){
     strings+=`<path class="st" data-a="${s0}" data-b="${s1}" d="${ceilMode?s1:s0}" style="d:path('${ceilMode?s1:s0}')" ${rb==='fish'?`stroke="${(FISH.find(f=>f[0]===eff.ribc)||FISH[0])[1]}" stroke-width="${(r*.15).toFixed(1)}"`:rb==='org'?`stroke="${(ORG.find(f=>f[0]===eff.ribc)||ORG[0])[1]}" stroke-opacity=".55" stroke-width="${(r*.26).toFixed(1)}"`:rb==='curl'?`stroke="#d8b25a" stroke-width="1.4"`:`stroke="#cbbfae" stroke-width="1"`} fill="none"/>`;}
     const o=balloon(x,y,r,eff,bb.T); defs+=o.defs;
     const tf=`translate(${(tx-x).toFixed(1)}px,${(ty-y).toFixed(1)}px) scale(${sc.toFixed(3)})`;
-    front+=`<g class="bl pick" data-k="${items.indexOf(bb.i)}" data-t="${tf}" style="transform-box:fill-box;transform-origin:center;transform:${ceilMode?tf:'none'}"><g transform="rotate(${rot||0} ${x.toFixed(1)} ${(y+r*1.05).toFixed(1)})">${o.body}</g></g>`;});
+    front+=`<g class="bl pick" data-s="${slot[k]}" data-k="${items.indexOf(bb.i)}" data-t="${tf}" style="transform-box:fill-box;transform-origin:center;transform:${ceilMode?tf:'none'}"><g transform="rotate(${rot||0} ${x.toFixed(1)} ${(y+r*1.05).toFixed(1)})">${o.body}</g></g>`;
+    strings=strings.slice(0,LS)+`<g data-g="f${pfi[k]}">`+strings.slice(LS)+'</g>'; front=front.slice(0,LF)+`<g data-g="f${pfi[k]}">`+front.slice(LF)+'</g>';});
   const ceilDefs=`<linearGradient id="ceilg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55006D" stop-opacity=".10"/><stop offset="1" stop-color="#55006D" stop-opacity="0"/></linearGradient>`;
   defs+=ceilDefs;
   window.__ceilBg=`<g class="ceil" style="opacity:${ceilMode?1:0}"><rect x="0" y="0" width="400" height="26" fill="url(#ceilg)"/><line x1="0" y1="1" x2="400" y2="1" stroke="#55006D" stroke-opacity=".25" stroke-width="2"/></g>`;
-  if(N) weights+=`<g class="wtb tap" style="opacity:${ceilMode?0:1}">${wt(bx)}</g>`;
+  if(N) NF.forEach((n,fi)=>{ if(n) weights+=`<g class="wtb tap drag" data-g="f${fi}" style="opacity:${ceilMode?0:1}">${wt(bxs[fi])}</g>`; });
   const weight=weights;
   const WM=`<defs><pattern id="vbwm" width="200" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="0" y="30" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="15" fill="#55006D">Vibe Balloons</text><text x="100" y="75" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="15" fill="#55006D">Vibe Balloons</text></pattern></defs><rect x="0" y="0" width="400" height="440" fill="url(#vbwm)" opacity=".075" pointer-events="none"/><g pointer-events="none" opacity=".55"><text x="390" y="20" text-anchor="end" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="11" fill="#55006D">Vibe Balloons</text><text x="390" y="31" text-anchor="end" font-family="Montserrat,sans-serif" font-size="7" letter-spacing="1" fill="#55006D">@vibe_balloons</text></g>`;
   const BG=bgSVG(bgMode); svg.innerHTML=`<defs>${defs}${BG.defs}</defs>${BG.body}${window.__ceilBg||''}${strings}${front}${back}${weight}${WM}`;
   const cb=$('ceilbtn'); cb.style.display=N?'block':'none'; cb.classList.toggle('on',ceilMode); cb.textContent=ceilMode?'🎈 Композицією':'☁️ Під стелю';
-  svg.querySelectorAll('.tap').forEach(e=>e.onclick=toggleCeil);
-  svg.querySelectorAll('.pick').forEach(e=>e.onclick=ev=>{ev.stopPropagation();openPick(+e.dataset.k);});
+  applyOffs();
+  { const sb=$('splitbtn'); if(sb){ sb.style.display=(N>=6||splitMode)&&!ceilMode?'block':'none'; sb.textContent=splitMode?'🎈 Один фонтан':'🎈🎈 Розділити на 2 фонтани'; } }
+  svg.querySelectorAll('.tap').forEach(e=>e.onclick=ev=>{ if(suppressClick) return; toggleCeil(); });
+  svg.querySelectorAll('.pick').forEach(e=>e.onclick=ev=>{ev.stopPropagation(); if(suppressClick) return; openPick(+e.dataset.k);});
 }
 
 const BOT_API='https://script.google.com/macros/s/AKfycbzR5O0o5UZa6eIWLyo7z8u2MxwSLGMHzmuERYoQugN3v1pUlsLfhzrVS3NAjjTwx1xm-A/exec';
@@ -487,6 +513,8 @@ $('go').onclick=async()=>{
   else tg.sendData(JSON.stringify(data));
 };
 $("ceilbtn").onclick=toggleCeil;
+$("splitbtn").onclick=()=>{splitMode=!splitMode; slotOrder=[]; offs={}; draw();};
+initDrag();
 // ===== «Збери за мене»: композиція з опису =====
 const AUTO_CW=[[/шавл|sage/,'Шавлія'],[/олив|хакі/,'Оливковий'],[/бордо|марсал|винн|бургунд/,'Бордо'],[/нюд|пудр|тілесн/,'Нюд'],[/карамел/,'Карамель'],[/сіро-блак|пильно-блак|dusty blue/,'Сіро-блакитний'],[/пильн(а|ий|о)[ -]*(трояндов|рожев)|пильн(а|ої) троянд/,'Пильна троянда'],[/мокко|кав'ян|капучин/,'Мокко'],[/рожев|pink/,'Рожевий'],[/ біл|white/,'Білий'],[/ваніл|кремов|бежев|молочн/,'Ванільний'],[/червон|red/,'Червоний'],[/помаранч|оранж|orange|мандарин/,'Помаранчевий'],[/гірчич|mustard|охр/,'Гірчичний'],[/жовт|yellow/,'Жовтий'],[/зелен|салат|green/,'Салатовий'],[/бірюз|м'ят|мят|смараг/,'Бірюзовий'],[/блакит|голуб/,'Блакитний'],[/ син(ій|я|і|ього|ім)[ ,.!]|blue/,'Синій'],[/темно-син|navy/,'Темно-синій'],[/фіолет|бузк|лаванд|слив/,'Фіолетовий'],[/сір|grey|gray/,'Теплий сірий'],[/чорн|black/,'Чорний'],[/шоколад|коричн/,'Шоколадний'],[/цикламен|фукс/,'Цикламен']];
 const AUTO_SYN={'тачк':'маккуїн блискавк','павук':'павук','спайд':'павук','космо':'ракет астрон космос','футбо':"м'яч футбол",'собак':'песик цуцен собак','котик':'кіт котик кошен','кошен':'кіт котик кошен','кішк':'кіт котик кішеч','поні':'поні','машин':'машин тачк','морськ':'дельфін кит рибк черепах русал','русал':'русал аріель','едіно':'єдиноріг','єдино':'єдиноріг','динoз':'динозавр','дракон':'дракон','щенят':'чейз маршал щенячий','патру':'чейз маршал щенячий','мінні':'мінні','міккі':'міккі','барбі':'барбі','принц':'принцес попелюшк рапунцель білосніжк аріель красун','сонік':'сонік тейлз','сердеч':'серц','серце':'серц','ведмед':'ведмед','ведмід':'ведмед','лол':'lol лол'};
@@ -645,7 +673,7 @@ function runAuto(txt){
 // ===== Правки словами: «додай 3 рожеві», «прибери кота», «заміни синій на блакитний», «бюджет 3000» =====
 let lastAuto='';
 try{tg&&tg.CloudStorage&&tg.CloudStorage.getItem('autoq',(e,v)=>{if(!e&&v&&!lastAuto) lastAuto=v;});}catch(e){}
-const EDIT_RE=/^\s*(додай|додати|добав|ще(?=\s|$)|прибер|забер|видал|убер|без(?=\s|$)|заміни|замін|змін|поміня|зроби|постав|більше|менше|дешевше|дорожче|бюджет|інший варіант|ще варіант|інша|давай|не треба|не потрібно|цифр|хай|нехай|можна)/i;
+const EDIT_RE=/^\s*(розділ|один фонтан|додай|додати|добав|ще(?=\s|$)|прибер|забер|видал|убер|без(?=\s|$)|заміни|замін|змін|поміня|зроби|постав|більше|менше|дешевше|дорожче|бюджет|інший варіант|ще варіант|інша|давай|не треба|не потрібно|цифр|хай|нехай|можна)/i;
 const NUMW={'один':1,'одну':1,'одна':1,'два':2,'дві':2,'три':3,'чотири':4,"п'ять":5,'пять':5,'шість':6,'сім':7,'вісім':8,"дев'ять":9,'десять':10};
 function wordStems(t){const W=(t.match(/[a-zа-яіїєґ']{3,}/g)||[]).filter(w=>!/^(додай|додати|добав|прибер|забер|видал|заміни|змін|зроби|постав|більше|менше|кульк|кульок|кулі|штук|ще|без|будь|ласка|його|її|цю|цей|ці|все|всі|усі|які|котр|замість|тільки|теж|також|трохи)/.test(w));
   let st=[]; W.forEach(w=>{st.push(w.slice(0,Math.min(6,Math.max(Math.min(w.length,4),w.length-2)))); Object.keys(AUTO_SYN).forEach(k=>{if(w.indexOf(k)===0) st.push(...AUTO_SYN[k].split(' '));}); if(/^кот|^кіт|^кош/.test(w)) st.push('кіт','кош','котик'); if(/^соб|^пес|^цуц/.test(w)) st.push('песик','цуцен','такс');}); return [...new Set(st)];}
@@ -678,6 +706,8 @@ function applyEdit(txt){
   if(B&&lastAuto){ const base=lastAuto.replace(/(бюджет|до|на|за)?\s*\d{3,5}\s*(грн|гривень)?|\d+(?:[.,]\d+)?\s*(к\b|тис)/gi,''); runAuto(base+' бюджет '+B); lastAuto=base+' бюджет '+B; return; }
   const parts=t.split(/[,;.!]+|\s+і\s+|\s+та\s+|\s+а також\s+/).map(x=>x.trim()).filter(Boolean);
   parts.forEach(ph=>{
+    if(/розділ|два фонтан|2 фонтан/.test(ph)){ splitMode=true; slotOrder=[]; offs={}; done.push('2 фонтани'); return; }
+    if(/один фонтан|об'єдна|разом в один/.test(ph)){ splitMode=false; slotOrder=[]; offs={}; done.push('один фонтан'); return; }
     if(/під стелю/.test(ph)){ if(!ceilMode) toggleCeil(); done.push('під стелю'); return; }
     if(/^(без |прибер|забер|видал|убер|не треба|не потрібно)/.test(ph)){
       if(/стріч|хвіст|хвост|органз|дощик/.test(ph)&&!phraseColor(ph.replace(/дощик/,''))){ items.forEach(i=>{i.rib='';i.ribc='';}); done.push('без стрічок'); return; }
