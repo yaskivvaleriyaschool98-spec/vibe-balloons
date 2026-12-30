@@ -39,6 +39,11 @@ h1 i{font-style:italic}
 #svg .tap{cursor:pointer}
 .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a4a9e;font-size:14px;padding:40px;pointer-events:none}
 .sec{margin-top:18px}
+.auto{background:linear-gradient(135deg,#fff,#f8ecfc);border:2px solid #ecd6f3;border-radius:18px;padding:14px}
+.autobox{display:flex;gap:8px;align-items:stretch}
+.autobox textarea{flex:1;min-width:0;border:2px solid #ecd6f3;border-radius:14px;padding:10px 12px;font:500 14px Montserrat,sans-serif;color:#55006D;background:#fff;outline:none;resize:none}
+.autobox button{border:0;border-radius:14px;background:var(--p);color:#fff;font:700 14px Montserrat;padding:0 14px;cursor:pointer}
+.autohint{font:500 12px Montserrat,sans-serif;color:#8a5a9c;margin-top:8px;line-height:1.35}
 .lab{font-size:11px;font-weight:700;letter-spacing:3px;color:#7a3a90;margin-bottom:8px}
 .types{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
 .tg{grid-column:1/-1;font-size:12px;font-weight:600;color:#9a6aab;margin-top:4px}
@@ -86,6 +91,7 @@ h1 i{font-style:italic}
   <header><h1>Зберіть <i>свою композицію</i></h1><span class="brand">VIBE BALLOONS</span></header>
   <div class="stage"><svg id="svg" viewBox="0 0 400 440" role="img" aria-label="Візуалізація композиції"></svg><div class="empty" id="empty">Оберіть кульки нижче —<br>композиція з'явиться тут 🎈</div></div><div class="ceilwrap"><button class="ceilbtn" id="ceilbtn" type="button">☁️ Під стелю</button><div class="pickhint" id="pickhint">👆 Натисніть на кульку, щоб додати стрічку, бантики або видалити</div></div>
 
+  <div class="sec auto"><div class="lab">✨ ЗБЕРУ ЗА ВАС</div><div class="autobox"><textarea id="autoq" rows="2" placeholder="Напр.: хлопчику 5 років, динозаври, бюджет 1500"></textarea><button id="autogo" type="button">Зібрати</button></div><div class="autohint">Напишіть, для кого свято, вік, тему, кольори й бюджет — я підберу композицію, а ви зможете змінити будь-що 💜</div></div>
   <div class="sec"><div class="lab">ТИП КУЛЬКИ</div><div class="types" id="types"></div></div>
   <div class="sec"><div class="lab">КОЛІР</div><div class="sw" id="sw"></div><div class="cname" id="cname"></div>
     <div class="row" id="extra"></div>
@@ -481,6 +487,92 @@ $('go').onclick=async()=>{
   else tg.sendData(JSON.stringify(data));
 };
 $("ceilbtn").onclick=toggleCeil;
+// ===== «Збери за мене»: композиція з опису =====
+function autoBuild(raw){
+  const t=' '+raw.toLowerCase().replace(/[’`]/g,"'").replace(/(\d{1,2})\s*(січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|листоп|груд)[а-яіїєґ]*/g,' $2 ')+' ';
+  const has=re=>re.test(t);
+  // бюджет
+  let B=0, m;
+  if((m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:к\b|тис)/))) B=Math.round(parseFloat(m[1].replace(',','.'))*1000);
+  if(!B&&(m=t.match(/(?:бюджет|до|за|десь|приблизно|біля|~)\s*(\d{3,5})/))) B=+m[1];
+  if(!B&&(m=t.match(/(\d{3,5})\s*(?:грн|гривень|гривні|₴|uah)/))) B=+m[1];
+  if(!B&&(m=t.match(/(?:^|\D)(\d{3,5})(?!\d)/))&&+m[1]>=300) B=+m[1];
+  // вік / цифра
+  let age='';
+  if((m=t.match(/(\d{1,3})\s*(?:-?\s*(?:рок|рік|річ|р\.|th|ти|й\b))/))) age=m[1];
+  else if((m=t.match(/(?:ювіле\S*|цифр\S*|виповню\S*|исповн\S*)\s*(\d{1,3})/))) age=m[1];
+  else if((m=t.match(/(\d{1,3})\s*(?:ювіле)/))) age=m[1];
+  else { const nums=(t.match(/\b\d{1,3}\b/g)||[]).filter(x=>+x>0&&+x<=100&&String(B).indexOf(x)!==0); if(nums.length&&!/\d\s*кул/.test(t)) age=nums[0]; }
+  if(age&&+age>120) age='';
+  let cnt=0; if((m=t.match(/(\d{1,3})\s*кул/))) cnt=+m[1];
+  // для кого
+  let g='a';
+  if(has(/хлопч|синові|сина|синочк|синуль|онук\b|онукові|брат|хлопця|boy|чоловік|тат/)) g='b';
+  if(has(/дівч|доньк|донечк|дочк|онучк|сестр|girl|жінк|мам|дружин|подруз|подруг|кохан(ій|а)/)) g='g';
+  const baby=has(/виписк|пологов|новонар|народив|народила|baby|бебі|малюк/);
+  const val=/14\s*лют/.test(raw.toLowerCase())||has(/кохан|валентин|освідч|пропозиц|річниц|романт|серд/);
+  const adult=has(/дівич|весіл|наречен|бранч|парубоц|18\+|корпорат/)||(+age>=18);
+  if(!B) B=age?1800:1500;
+  // кольори
+  const CW=[[/рожев|pink/,'Рожевий'],[/ біл|white/,'Білий'],[/ваніл|кремов|бежев|нюд/,'Ванільний'],[/червон|red/,'Червоний'],[/жовт|yellow/,'Жовтий'],[/зелен|салат|green/,'Салатовий'],[/бірюз|м'ят|мят/,'Бірюзовий'],[/блакит|голуб/,'Блакитний'],[/ син(ій|я|і|ього|ім)[ ,.!]|blue/,'Синій'],[/фіолет|бузк|лаванд/,'Фіолетовий'],[/сір|grey|gray/,'Теплий сірий'],[/чорн|black/,'Чорний'],[/шоколад|коричн/,'Шоколадний'],[/цикламен|фукс/,'Цикламен']];
+  let cols=CW.filter(([re])=>re.test(t)).map(x=>x[1]);
+  const gold=has(/золот|gold/), silver=has(/срібл|silver/);
+  if(!cols.length) cols=val?['Червоний','Рожевий','Білий']:g==='g'?['Рожевий','Білий']:g==='b'?['Блакитний','Білий','Синій']:['Білий','Ванільний'];
+  const chromeC=silver?'Срібло':(gold||g!=='b'||adult)?'Золото':'Срібло';
+  const useChrome=gold||silver||adult||!has(/пастел/);
+  const pal=k=>palette(TYPES.find(x=>x.id===k).kind);
+  const pick=(k,name)=>{const P=pal(k);return P.find(c=>c[0]===name)||P.find(c=>c[0].toLowerCase().indexOf(String(name).toLowerCase().slice(0,5))===0)||P[0];};
+  const out=[]; let spent=0, notes=[];
+  // цифри
+  if(age){
+    let tid=B>=3800?'grabo100':B>=2400?'flex100':'num80';
+    const cost=id=>TYPES.find(x=>x.id===id).price*age.length;
+    if(cost(tid)>B*0.6) tid='num80';
+    if(tid==='grabo100'&&(gold||silver)) tid='flex100';
+    const cn={num80:silver?'Срібло':'Золото', flex100:gold?'Золото':silver?'Срібло':g==='g'?'Рожевий':g==='b'?'Блакитний':'Золото', grabo100:g==='g'?'Рожевий пастель':g==='b'?'Блакитний лотос':'Кремовий сатин (Нюд)'}[tid];
+    out.push({t:tid,c:pick(tid,cn),digits:age,q:age.length}); spent+=cost(tid);
+  }
+  // фігури за темою
+  const STOP=/^(прост|гарн|красив|стильн|ніжн|яскрав|великі|малень|донеч|дочц|доч|онуч|рок|рік|рокі|бюдж|грн|грив|хлоп|дівч|доньк|день|днем|народ|свят|хочу|треба|кульк|компо|тема|темі|кольо|колір|для|мені|нам|наш|моє|моя|мій|його|її|сина|сино|ювіл|десь|прибл|будь|ласк|дуже|можн|щось|якісь|подар|дитин|малю|року)/;
+  const SYN={'тачк':'маккуїн блискавк','павук':'павук','спайд':'павук','космо':'ракет астрон космос','футбо':"м'яч футбол",'собак':'песик цуцен собак','котик':'кіт котик кошен','кошен':'кіт котик кошен','кішк':'кіт котик кішеч','поні':'поні','машин':'машин тачк','морськ':'дельфін кит рибк черепах русал','русал':'русал аріель','едіно':'єдиноріг','єдино':'єдиноріг','динoз':'динозавр','дракон':'дракон','щенят':'чейз маршал щенячий','патру':'чейз маршал щенячий','мінні':'мінні','міккі':'міккі','барбі':'барбі','принц':'принцес попелюшк рапунцель білосніжк аріель красун','сонік':'сонік тейлз','сердеч':'серц','серце':'серц','ведмед':'ведмед','ведмід':'ведмед','лол':'lol лол'};
+  const words=(t.match(/[a-zа-яіїєґ']{3,}/g)||[]).filter(w=>!STOP.test(w)&&!CW.some(([re])=>re.test(' '+w+' '))&&!/^(золот|срібл|gold|silver|пастел|хром|мам|тат|дружин|чоловік|брат|сестр|онук|синов|подруг|жінц|жінк|кохан|лют|валент)/.test(w));
+  let stems=[]; words.forEach(w=>{const st=w.slice(0,Math.min(6,Math.max(4,w.length-2))); stems.push(st); Object.keys(SYN).forEach(k=>{if(w.indexOf(k)===0) stems.push(...SYN[k].split(' '));});});
+  stems=[...new Set(stems)].filter(x=>x.length>=3);
+  const ok=f=>{ if(g==='b'&&f[5]==='g') return false; if(g==='g'&&f[5]==='b') return false;
+    if(f[6]==='Дорослим'&&!adult&&!val) return false; if(f[6]==='Малюкам'&&!baby) return false; return true; };
+  let cand=FIGS.map((f,i)=>{const nm=(f[0]+' '+(f[9]||'')).toLowerCase(), ct=String(f[6]).toLowerCase(); let sc=0; stems.forEach(st=>{if(nm.indexOf(st)>=0) sc+=3; else if(ct.indexOf(st)>=0) sc+=1;}); return [f,sc];}).filter(([f,sc])=>sc>0&&ok(f));
+  if(val&&typeof VAL!=='undefined'){ const vv=FIGS.filter(f=>VAL[f[0]]&&f[6]!=='Дорослим'||VAL[f[0]]&&/серц|ведмед/i.test(f[0])).map(f=>[f,/^бант/i.test(f[0])?4:/серц|ведмед/i.test(f[0])?6:5]); cand=vv.concat(cand); }
+  if(!cand.length&&baby) cand=FIGS.filter(f=>f[6]==='Малюкам'&&(g==='a'||f[5]===g||f[5]==='a')).map(f=>[f,1]);
+  if(!cand.length&&val) cand=FIGS.filter(f=>typeof VAL!=='undefined'&&VAL[f[0]]).map(f=>[f,1]);
+  cand.sort((a,b)=>b[1]-a[1]||a[0][8]-b[0][8]);
+  const maxFig=B-spent>=2600?2:1;
+  for(const [f] of cand){ if(out.filter(i=>i.t==='figure').length>=maxFig) break; if(spent+f[8]>B-5*95) continue; out.push({t:'figure',c:f,q:1,text:'',bow:'',rib:'',ribc:''}); spent+=f[8]; }
+  if(stems.length&&!out.some(i=>i.t==='figure')&&words.length) notes.push('фігурку за темою не знайшла — підберіть у «Великі фігури»');
+  // латекс на решту бюджету
+  let rem=B-spent; const avg=useChrome?(95*2+115)/3:95;
+  let n=cnt||Math.floor(rem/avg); n=Math.max(out.length?0:5, Math.min(n,35));
+  if(n>0){
+    let nCh=useChrome?Math.round(n/3):0, nP=n-nCh;
+    while(nCh*115+nP*95>rem&&n>3){ if(nCh>nP/2&&nCh>0) nCh--; else nP--; n=nCh+nP; }
+    const pc=cols.slice(0,3); const per=pc.map((c,k)=>Math.floor(nP/pc.length)+(k<nP%pc.length?1:0));
+    pc.forEach((c,k)=>{ if(per[k]>0){ out.push({t:'pastel',c:pick('pastel',c),q:per[k],text:'',bow:'',rib:'',ribc:''}); spent+=per[k]*95; }});
+    if(nCh>0){ out.push({t:'chrome',c:pick('chrome',chromeC),q:nCh,text:'',bow:'',rib:'',ribc:''}); spent+=nCh*115; }
+  }
+  if(val&&B-spent>=320&&!out.some(i=>i.t==='heart45')){ const h=pick('heart45','Металік червоне'); out.push({t:'heart45',c:h,q:2,text:'',bow:'',rib:'',ribc:''}); spent+=320; }
+  return {items:out, total:out.reduce((a,i)=>a+i.q*priceOf(i),0), budget:B, notes};
+}
+function runAuto(txt){
+  txt=(txt||'').trim(); if(txt.length<3){toast('Опишіть свято — для кого, вік, тема, бюджет');return;}
+  let r; try{ r=autoBuild(txt); }catch(e){ toast('Не вдалося зібрати 🙈 Спробуйте описати інакше'); return; }
+  if(!r.items.length){ toast('Не вдалося зібрати 🙈 Спробуйте описати інакше'); return; }
+  items.splice(0,items.length,...r.items); renderAll();
+  try{ document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
+  toast('✨ Зібрала композицію на '+r.total+' грн'+(r.notes.length?' · '+r.notes[0]:'')+'. Можна змінити будь-що 💜');
+}
+$('autogo').onclick=()=>runAuto($('autoq').value);
+$('autoq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();runAuto($('autoq').value);}});
+(function(){const a=new URLSearchParams(location.search).get('auto'); if(a){ $('autoq').value=a; setTimeout(()=>runAuto(a),400); }})();
+
 setTimeout(restoreLocal,300);
 (function(){const st=document.querySelector('.stage'),mini=$('mini');let vis=true;
   const upd=()=>{const has=items.length>0;mini.classList.toggle('show',has&&!vis);if(has&&!vis){mini.innerHTML=$('svg').outerHTML.replace('id="svg"','');}};
