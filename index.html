@@ -218,7 +218,18 @@ function renderSw(){
     toast((type.kind==='addbow'?'Бантики':'Стрічки')+' додано на всі латексні 💜'); };}
   $('q').textContent=qty;
 }
-function renderAll(){renderTypes();renderSw();renderList();draw();}
+function renderAll(){renderTypes();renderSw();renderList();draw();try{saveLocal();pingDraft();}catch(e){}}
+// чернетка: зберігаємо композицію в Telegram (щоб відкрилась знову) і повідомляємо бота для одного нагадування
+let draftT=null, restoring=false, cloudReady=false; setTimeout(()=>{cloudReady=true;},4000);
+function tgUser(){try{return tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user||null;}catch(e){return null;}}
+function packItems(){return JSON.stringify(items.map(i=>({t:i.t,cn:i.c&&i.c[0],q:i.q,text:i.text||'',bow:i.bow||'',rib:i.rib||'',ribc:i.ribc||'',digits:i.digits||''})));}
+function saveLocal(){if(restoring||!cloudReady)return;const cs=tg&&tg.CloudStorage;if(!cs||!cs.setItem)return;try{cs.setItem('comp',items.length?packItems():'');}catch(e){}}
+function pingDraft(){const u=tgUser(); if(!u||typeof BOT_API==='undefined'||restoring)return; clearTimeout(draftT);
+  draftT=setTimeout(()=>{try{fetch(BOT_API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vb:'draft',uid:u.id,name:u.first_name||'',n:items.reduce((a,i)=>a+i.q,0),sum:items.reduce((a,i)=>a+i.q*priceOf(i),0)})}).catch(()=>{});}catch(e){}},12000);}
+function restoreLocal(){const cs=tg&&tg.CloudStorage;if(!cs||!cs.getItem||items.length){cloudReady=true;return;}try{cs.getItem('comp',(err,val)=>{cloudReady=true;if(err||!val||items.length)return;let arr;try{arr=JSON.parse(val);}catch(e){return;}
+  restoring=true;arr.forEach(o=>{const T=TYPES.find(t=>t.id===o.t);if(!T)return;let pal;try{pal=T.kind==='addrib'?null:palette(T.kind);}catch(e){pal=null;}
+    const c=pal&&pal.find(x=>x[0]===o.cn); if(!c)return; items.push({t:o.t,c,q:o.q||1,text:o.text,bow:o.bow,rib:o.rib,ribc:o.ribc,digits:o.digits||undefined});});
+  restoring=false; if(items.length){renderAll();toast('Ваша збережена композиція 💜');}});}catch(e){restoring=false;}}
 
 $('minus').onclick=()=>{qty=Math.max(1,qty-1);$('q').textContent=qty;};
 $('plus').onclick=()=>{qty=Math.min(30,qty+1);$('q').textContent=qty;};
@@ -465,10 +476,12 @@ $('go').onclick=async()=>{
   const u=tg.initDataUnsafe&&tg.initDataUnsafe.user, who=u?[u.first_name,u.last_name].filter(Boolean).join(' ')+(u.username?' (@'+u.username+')':''):'';
   const post=b=>fetch(BOT_API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)});
   try{ const img=await snapshot(); await Promise.race([post({vb:'photo',code,img,data,who,uid:u?u.id:''}),new Promise(r=>setTimeout(r,8000))]); }catch(e){}
+  try{restoring=true;clearTimeout(draftT);tg.CloudStorage&&tg.CloudStorage.setItem('comp','');}catch(e){}
   if(u){ try{await post({vb:'order',uid:u.id,data});}catch(e){} tg.close(); }
   else tg.sendData(JSON.stringify(data));
 };
 $("ceilbtn").onclick=toggleCeil;
+setTimeout(restoreLocal,300);
 (function(){const st=document.querySelector('.stage'),mini=$('mini');let vis=true;
   const upd=()=>{const has=items.length>0;mini.classList.toggle('show',has&&!vis);if(has&&!vis){mini.innerHTML=$('svg').outerHTML.replace('id="svg"','');}};
   if('IntersectionObserver' in window){new IntersectionObserver(e=>{vis=e[0].isIntersecting;upd();},{threshold:0.15}).observe(st);}
