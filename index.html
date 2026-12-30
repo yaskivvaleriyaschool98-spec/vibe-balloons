@@ -182,21 +182,21 @@ function renderFig(){
   const pick=()=>{ const q=norm(figQ.trim());
     if(q) return FIGS.map((f,i)=>[f,i]).filter(([f])=>q.split(/\s+/).every(w=>norm(f[0]+' '+f[6]+' '+f[7]).includes(w)));
     return list.filter(([f])=>figCat==='Усі'||catOf(f)===figCat); };
-  const grid=sh=>sh.length?sh.map(([f,i])=>`<button data-i="${i}" class="${f===color?'on':''}" aria-label="${f[0]}"><img src="${f[2]}" alt="" loading="lazy">${f[0]}<small>${f[4]} · ${f[7]}</small><b style="color:#55006D;font-size:12px">${f[8]} грн</b></button>`).join('')
+  const grid=sh=>sh.length?sh.map(([f,i])=>`<button data-i="${i}" class="${f===color?'on':''}" aria-label="${f[0]}"><img src="${f[2]}" alt="" loading="lazy">${f[0]}<small>${f[4]}${f[7]&&f[7]!=="Китай"?" · "+f[7]:""}</small><b style="color:#55006D;font-size:12px">${f[8]} грн</b></button>`).join('')
     :`<div class="fnone">Нічого не знайдено 😔<br><small>Спробуйте інше слово: єдиноріг, кекс, машинка, ведмедик…</small></div>`;
   const shown=pick();
   sw.innerHTML=`<div class="fsearch"><input id="figq" type="search" inputmode="search" autocomplete="off" placeholder="🔍 Пошук фігурки: єдиноріг, кекс, машинка…" value="${figQ.replace(/"/g,'&quot;')}"></div>`+
    `<div class="fbrowse" style="${figQ.trim()?'display:none':''}"><div class="ftabs"><button data-g="g" class="${figG==='g'?'on':''}">👧 Дівчинці</button><button data-g="b" class="${figG==='b'?'on':''}">👦 Хлопчику</button></div><div class="ftabs"><button data-g="n" class="${figG==='n'?'on':''}">🍼 Виписка з пологового</button><button data-g="d" class="${figG==='d'?'on':''}">🥂 Дорослим</button><button data-g="v" class="${figG==='v'?'on':''}">💘 День Закоханих</button></div>`+
    `<div class="fcats">${cats.map(c=>`<button data-c="${c}" class="${c===figCat?'on':''}">${c}</button>`).join('')}</div></div>`+
    `<div class="fgrid">${grid(shown)}</div>`;
-  const bindGrid=()=>sw.querySelectorAll('.fgrid button').forEach(b=>b.onclick=()=>{color=FIGS[+b.dataset.i];sw.querySelectorAll('.fgrid button').forEach(x=>x.classList.toggle('on',x===b));$('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;});
+  const bindGrid=()=>sw.querySelectorAll('.fgrid button').forEach(b=>b.onclick=()=>{color=FIGS[+b.dataset.i];sw.querySelectorAll('.fgrid button').forEach(x=>x.classList.toggle('on',x===b));$('cname').textContent=`${color[0]} · ${color[4]}${color[7]&&color[7]!=="Китай"?" · "+color[7]:""} · ${color[8]} грн`;});
   bindGrid();
   const qi=$('figq'); qi.oninput=()=>{figQ=qi.value; const sh=pick(); sw.querySelector('.fgrid').innerHTML=grid(sh); sw.querySelector('.fbrowse').style.display=figQ.trim()?'none':''; bindGrid();
-    if(sh.length&&!sh.some(([f])=>f===color)){color=sh[0][0]; const b=sw.querySelector('.fgrid button'); if(b) b.classList.add('on'); $('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;}};
+    if(sh.length&&!sh.some(([f])=>f===color)){color=sh[0][0]; const b=sw.querySelector('.fgrid button'); if(b) b.classList.add('on'); $('cname').textContent=`${color[0]} · ${color[4]}${color[7]&&color[7]!=="Китай"?" · "+color[7]:""} · ${color[8]} грн`;}};
   sw.querySelectorAll('.ftabs button').forEach(b=>b.onclick=()=>{figG=b.dataset.g;figCat='Усі';renderFig();});
   sw.querySelectorAll('.fcats button').forEach(b=>b.onclick=()=>{figCat=b.dataset.c;renderFig();});
   if(shown.length&&!shown.some(([f])=>f===color)) color=shown[0][0], sw.querySelector('.fgrid button').classList.add('on');
-  if(color&&color[8]!==undefined) $('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;
+  if(color&&color[8]!==undefined) $('cname').textContent=`${color[0]} · ${color[4]}${color[7]&&color[7]!=="Китай"?" · "+color[7]:""} · ${color[8]} грн`;
   const ex=$('extra'); ex.innerHTML=''; ex.style.display='none'; $('qtyBox').style.display='flex'; $('q').textContent=qty;
 }
 function renderSw(){
