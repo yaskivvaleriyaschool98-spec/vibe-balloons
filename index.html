@@ -488,6 +488,8 @@ $('go').onclick=async()=>{
 };
 $("ceilbtn").onclick=toggleCeil;
 // ===== «Збери за мене»: композиція з опису =====
+const AUTO_CW=[[/шавл|sage/,'Шавлія'],[/олив|хакі/,'Оливковий'],[/бордо|марсал|винн|бургунд/,'Бордо'],[/нюд|пудр|тілесн/,'Нюд'],[/карамел/,'Карамель'],[/сіро-блак|пильно-блак|dusty blue/,'Сіро-блакитний'],[/пильн(а|ий|о)[ -]*(трояндов|рожев)|пильн(а|ої) троянд/,'Пильна троянда'],[/мокко|кав'ян|капучин/,'Мокко'],[/рожев|pink/,'Рожевий'],[/ біл|white/,'Білий'],[/ваніл|кремов|бежев|молочн/,'Ванільний'],[/червон|red/,'Червоний'],[/помаранч|оранж|orange|мандарин/,'Помаранчевий'],[/гірчич|mustard|охр/,'Гірчичний'],[/жовт|yellow/,'Жовтий'],[/зелен|салат|green/,'Салатовий'],[/бірюз|м'ят|мят|смараг/,'Бірюзовий'],[/блакит|голуб/,'Блакитний'],[/ син(ій|я|і|ього|ім)[ ,.!]|blue/,'Синій'],[/темно-син|navy/,'Темно-синій'],[/фіолет|бузк|лаванд|слив/,'Фіолетовий'],[/сір|grey|gray/,'Теплий сірий'],[/чорн|black/,'Чорний'],[/шоколад|коричн/,'Шоколадний'],[/цикламен|фукс/,'Цикламен']];
+const AUTO_SYN={'тачк':'маккуїн блискавк','павук':'павук','спайд':'павук','космо':'ракет астрон космос','футбо':"м'яч футбол",'собак':'песик цуцен собак','котик':'кіт котик кошен','кошен':'кіт котик кошен','кішк':'кіт котик кішеч','поні':'поні','машин':'машин тачк','морськ':'дельфін кит рибк черепах русал','русал':'русал аріель','едіно':'єдиноріг','єдино':'єдиноріг','динoз':'динозавр','дракон':'дракон','щенят':'чейз маршал щенячий','патру':'чейз маршал щенячий','мінні':'мінні','міккі':'міккі','барбі':'барбі','принц':'принцес попелюшк рапунцель білосніжк аріель красун','сонік':'сонік тейлз','сердеч':'серц','серце':'серц','ведмед':'ведмед','ведмід':'ведмед','лол':'lol лол'};
 function autoBuild(raw){
   const t=' '+raw.toLowerCase().replace(/[’`]/g,"'").replace(/(\d{1,2})\s*(січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|листоп|груд)[а-яіїєґ]*/g,' $2 ')+' ';
   const has=re=>re.test(t);
@@ -514,7 +516,7 @@ function autoBuild(raw){
   const adult=has(/дівич|весіл|наречен|бранч|парубоц|18\+|корпорат/)||(+age>=18);
   if(!B) B=age?1800:1500; const noBudget=!/\d{3,}|\d\s*(к|тис)/.test(t.replace(/\b\d{1,3}\s*(рок|рік|річ)/g,''));
   // кольори: стильні палітри (правило 60/30/10, тренди Pinterest 2026)
-  const CW=[[/шавл|sage/,'Шавлія'],[/олив|хакі/,'Оливковий'],[/бордо|марсал|винн|бургунд/,'Бордо'],[/нюд|пудр|тілесн/,'Нюд'],[/карамел/,'Карамель'],[/сіро-блак|пильно-блак|dusty blue/,'Сіро-блакитний'],[/пильн(а|ий|о)[ -]*(трояндов|рожев)|пильн(а|ої) троянд/,'Пильна троянда'],[/мокко|кав'ян|капучин/,'Мокко'],[/рожев|pink/,'Рожевий'],[/ біл|white/,'Білий'],[/ваніл|кремов|бежев|молочн/,'Ванільний'],[/червон|red/,'Червоний'],[/помаранч|оранж|orange|мандарин/,'Помаранчевий'],[/гірчич|mustard|охр/,'Гірчичний'],[/жовт|yellow/,'Жовтий'],[/зелен|салат|green/,'Салатовий'],[/бірюз|м'ят|мят|смараг/,'Бірюзовий'],[/блакит|голуб/,'Блакитний'],[/ син(ій|я|і|ього|ім)[ ,.!]|blue/,'Синій'],[/темно-син|navy/,'Темно-синій'],[/фіолет|бузк|лаванд|слив/,'Фіолетовий'],[/сір|grey|gray/,'Теплий сірий'],[/чорн|black/,'Чорний'],[/шоколад|коричн/,'Шоколадний'],[/цикламен|фукс/,'Цикламен']];
+  const CW=AUTO_CW;
   const gold=has(/золот|gold/), silver=has(/срібл|silver/);
   // Палітри з Pinterest: 1 основна родина кольорів + нейтральний + металевий акцент (+ прозорі з конфеті для «повітряності»)
   // p: латекс [колір, частка], ch: хром [колір, частка], cf: конфеті, fx/gr: колір цифр Flex/Grabo
@@ -598,7 +600,7 @@ function autoBuild(raw){
   }
   // фігури за темою
   const STOP=/^(прост|гарн|красив|стильн|ніжн|яскрав|великі|малень|донеч|дочц|доч|онуч|рок|рік|рокі|бюдж|грн|грив|хлоп|дівч|доньк|день|днем|народ|свят|хочу|треба|кульк|компо|тема|темі|кольо|колір|для|мені|нам|наш|моє|моя|мій|його|її|сина|сино|ювіл|десь|прибл|будь|ласк|дуже|можн|щось|якісь|подар|дитин|малю|року)/;
-  const SYN={'тачк':'маккуїн блискавк','павук':'павук','спайд':'павук','космо':'ракет астрон космос','футбо':"м'яч футбол",'собак':'песик цуцен собак','котик':'кіт котик кошен','кошен':'кіт котик кошен','кішк':'кіт котик кішеч','поні':'поні','машин':'машин тачк','морськ':'дельфін кит рибк черепах русал','русал':'русал аріель','едіно':'єдиноріг','єдино':'єдиноріг','динoз':'динозавр','дракон':'дракон','щенят':'чейз маршал щенячий','патру':'чейз маршал щенячий','мінні':'мінні','міккі':'міккі','барбі':'барбі','принц':'принцес попелюшк рапунцель білосніжк аріель красун','сонік':'сонік тейлз','сердеч':'серц','серце':'серц','ведмед':'ведмед','ведмід':'ведмед','лол':'lol лол'};
+  const SYN=AUTO_SYN;
   const words=(t.match(/[a-zа-яіїєґ']{3,}/g)||[]).filter(w=>!STOP.test(w)&&!CW.some(([re])=>re.test(' '+w+' '))&&!/^(золот|срібл|gold|silver|пастел|хром|мам|тат|дружин|чоловік|брат|сестр|онук|синов|подруг|жінц|жінк|кохан|лют|валент)/.test(w));
   let stems=[]; words.forEach(w=>{const st=w.slice(0,Math.min(6,Math.max(4,w.length-2))); stems.push(st); Object.keys(SYN).forEach(k=>{if(w.indexOf(k)===0) stems.push(...SYN[k].split(' '));});});
   stems=[...new Set(stems)].filter(x=>x.length>=3);
@@ -633,13 +635,81 @@ function runAuto(txt){
   txt=(txt||'').trim(); if(txt.length<3){toast('Опишіть свято — для кого, вік, тема, бюджет');return;}
   let r; try{ r=autoBuild(txt); }catch(e){ toast('Не вдалося зібрати 🙈 Спробуйте описати інакше'); return; }
   if(!r.items.length){ toast('Не вдалося зібрати 🙈 Спробуйте описати інакше'); return; }
+  lastAuto=txt; try{tg&&tg.CloudStorage&&tg.CloudStorage.setItem('autoq',txt);}catch(e){}
   items.splice(0,items.length,...r.items); renderAll();
+  $('autoq').value=''; $('autoq').placeholder='Що змінити? Напр.: додай 3 рожеві, прибери кота, бюджет 3000'; $('autogo').textContent='Змінити';
   try{ document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
   toast('✨ Зібрала композицію на '+r.total+' грн'+(r.notes.length?' · '+r.notes[0]:'')+'. Можна змінити будь-що 💜');
 }
-$('autogo').onclick=()=>runAuto($('autoq').value);
-$('autoq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();runAuto($('autoq').value);}});
-(function(){const a=new URLSearchParams(location.search).get('auto'); if(a){ $('autoq').value=a; setTimeout(()=>runAuto(a),400); }})();
+
+// ===== Правки словами: «додай 3 рожеві», «прибери кота», «заміни синій на блакитний», «бюджет 3000» =====
+let lastAuto='';
+try{tg&&tg.CloudStorage&&tg.CloudStorage.getItem('autoq',(e,v)=>{if(!e&&v&&!lastAuto) lastAuto=v;});}catch(e){}
+const EDIT_RE=/^\s*(додай|додати|добав|ще(?=\s|$)|прибер|забер|видал|убер|без(?=\s|$)|заміни|замін|змін|поміня|зроби|постав|більше|менше|дешевше|дорожче|бюджет|інший варіант|ще варіант|інша|давай|не треба|не потрібно|цифр|хай|нехай|можна)/i;
+const NUMW={'один':1,'одну':1,'одна':1,'два':2,'дві':2,'три':3,'чотири':4,"п'ять":5,'пять':5,'шість':6,'сім':7,'вісім':8,"дев'ять":9,'десять':10};
+function wordStems(t){const W=(t.match(/[a-zа-яіїєґ']{3,}/g)||[]).filter(w=>!/^(додай|додати|добав|прибер|забер|видал|заміни|змін|зроби|постав|більше|менше|кульк|кульок|кулі|штук|ще|без|будь|ласка|його|її|цю|цей|ці|все|всі|усі|які|котр|замість|тільки|теж|також|трохи)/.test(w));
+  let st=[]; W.forEach(w=>{st.push(w.slice(0,Math.min(6,Math.max(Math.min(w.length,4),w.length-2)))); Object.keys(AUTO_SYN).forEach(k=>{if(w.indexOf(k)===0) st.push(...AUTO_SYN[k].split(' '));}); if(/^кот|^кіт|^кош/.test(w)) st.push('кіт','кош','котик'); if(/^соб|^пес|^цуц/.test(w)) st.push('песик','цуцен','такс');}); return [...new Set(st)];}
+function phraseColor(ph){const c=AUTO_CW.find(([re])=>re.test(' '+ph+' ')); if(c) return c[1]; if(/золот/.test(ph)) return 'Золото'; if(/срібл/.test(ph)) return 'Срібло'; return '';}
+function phraseType(ph){return /хром|металік/.test(ph)?'chrome':/конфет/.test(ph)?'confetti':/серц|серд/.test(ph)?'heart45':/зірк|зір\b|зорі/.test(ph)?'star45':/цифр/.test(ph)?'num':/фігур|фігурк/.test(ph)?'figure':/напис/.test(ph)?'print':/латекс|пастел|звичайн/.test(ph)?'pastel':'';}
+function matchItems(ph){const ty=phraseType(ph), col=phraseColor(ph), st=wordStems(ph);
+  return items.filter(i=>{const T=TYPES.find(x=>x.id===i.t); const nm=String(i.c[0]).toLowerCase();
+    if(ty==='num'&&T.kind.indexOf('num')!==0) return false; if(ty&&ty!=='num'&&i.t!==ty) return false;
+    if(col){ const cs=col.toLowerCase().slice(0,5); if(nm.indexOf(cs)!==0&&nm.indexOf(col.toLowerCase())<0) return false; return true; }
+    if(ty) return true;
+    if(T.kind==='fig') return st.some(x=>x.length>=3&&nm.indexOf(x)>=0);
+    return false;});}
+function numIn(ph){const m=ph.match(/(\d{1,2})/); if(m) return +m[1]; const w=Object.keys(NUMW).find(k=>new RegExp('(^|\\s)'+k+'(\\s|$)').test(ph)); return w?NUMW[w]:0;}
+function addByPhrase(ph,n){const ty=phraseType(ph)||'pastel', col=phraseColor(ph);
+  if(ty==='num'){const d=(ph.match(/(\d{1,3})/)||[])[1]; if(!d) return ''; const tid=items.find(i=>TYPES.find(x=>x.id===i.t).kind.indexOf('num')===0)?.t||'num80'; const pal=palette(TYPES.find(x=>x.id===tid).kind); const c=col&&pal.find(x=>x[0].toLowerCase().indexOf(col.toLowerCase().slice(0,5))===0)||pal[0]; items.push({t:tid,c,digits:d,q:d.length}); return 'цифру '+d;}
+  if(ty==='figure'||(!col&&ty==='pastel')){ const st=wordStems(ph); if(!st.length) return '';
+    const f=FIGS.map(f=>[f,st.reduce((a,x)=>a+((f[0]+' '+(f[9]||'')).toLowerCase().indexOf(x)>=0?1:0),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+    if(!f) return ''; items.push({t:'figure',c:f[0],q:1,text:'',bow:'',rib:'',ribc:''}); return f[0][0]; }
+  const pal=palette(TYPES.find(x=>x.id===ty).kind); const c=col?(pal.find(x=>x[0]===col)||pal.find(x=>x[0].toLowerCase().indexOf(col.toLowerCase().slice(0,5))===0)):pal[0]; if(!c) return '';
+  const lat=items.find(i=>i.t===ty&&i.rib); const same=items.find(i=>i.t===ty&&i.c[0]===c[0]);
+  if(same) same.q+=n; else items.push({t:ty,c,q:n,text:'',bow:'',rib:lat?lat.rib:'',ribc:lat?lat.ribc:''});
+  return n+' × '+c[0].toLowerCase();}
+function applyEdit(txt){
+  const t=' '+txt.toLowerCase().replace(/[’`]/g,"'")+' ', done=[];
+  if(/інш(ий|у) варіант|ще варіант|інакше|по-іншому/.test(t)&&lastAuto){ runAuto(lastAuto); return; }
+  let m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:к\b|тис)/); let B=m?Math.round(parseFloat(m[1].replace(',','.'))*1000):0;
+  if(!B&&(m=t.match(/(?:бюджет|до|на|за)\s*(\d{3,5})/))) B=+m[1];
+  if(!B&&/дешевше|бюджетніше|менше грошей/.test(t)) B=Math.round(items.reduce((a,i)=>a+i.q*priceOf(i),0)*.8/10)*10;
+  if(!B&&/дорожче|пишніше|більш[еу] кульок|розкішн/.test(t)) B=Math.round(items.reduce((a,i)=>a+i.q*priceOf(i),0)*1.3/10)*10;
+  if(B&&lastAuto){ const base=lastAuto.replace(/(бюджет|до|на|за)?\s*\d{3,5}\s*(грн|гривень)?|\d+(?:[.,]\d+)?\s*(к\b|тис)/gi,''); runAuto(base+' бюджет '+B); lastAuto=base+' бюджет '+B; return; }
+  const parts=t.split(/[,;.!]+|\s+і\s+|\s+та\s+|\s+а також\s+/).map(x=>x.trim()).filter(Boolean);
+  parts.forEach(ph=>{
+    if(/під стелю/.test(ph)){ if(!ceilMode) toggleCeil(); done.push('під стелю'); return; }
+    if(/^(без |прибер|забер|видал|убер|не треба|не потрібно)/.test(ph)){
+      if(/стріч|хвіст|хвост|органз|дощик/.test(ph)&&!phraseColor(ph.replace(/дощик/,''))){ items.forEach(i=>{i.rib='';i.ribc='';}); done.push('без стрічок'); return; }
+      if(/бантик/.test(ph)&&!/фігур/.test(ph)){ items.forEach(i=>{i.bow='';}); done.push('без бантиків'); return; }
+      const n=numIn(ph), L=matchItems(ph.replace(/^(без|прибери|прибрати|забери|видали|убери|не треба|не потрібно)\s*/,''));
+      if(!L.length){ done.push('не знайшла цього в композиції'); return; } let left=n||Infinity; L.forEach(i=>{ if(left<=0) return; const k=Math.min(left,i.q); if(n&&i.q>k){ i.q-=k; } else { items.splice(items.indexOf(i),1); } left-=k; });
+      done.push('прибрала '+(n?n+' × ':'')+L.map(i=>String(i.c[0]).toLowerCase()).join(', ')); return; }
+    if((m=ph.match(/(?:заміни|поміняй|змін[іи])?\s*(.+?)\s+на\s+(.+)/))){
+      const L=matchItems(m[1]); const col=phraseColor(m[2]);
+      if(L.length&&col){ L.forEach(i=>{const T=TYPES.find(x=>x.id===i.t); const pal=palette(T.kind); const c=pal.find(x=>x[0]===col)||pal.find(x=>x[0].toLowerCase().indexOf(col.toLowerCase().slice(0,5))===0); if(c) i.c=c;}); done.push('замінила на '+col.toLowerCase()); return; }
+      if(L.length&&L[0].t==='figure'){ items.splice(items.indexOf(L[0]),1); const r=addByPhrase('фігура '+m[2],1); if(r) done.push('замінила на «'+r+'»'); return; } }
+    if((m=ph.match(/цифр\S*\s+(?:зроби|постав)?\s*(.+)/))&&phraseColor(m[1])){ const col=phraseColor(m[1]), cs=col.toLowerCase().slice(0,5); let ok=false;
+      items.forEach(i=>{const T=TYPES.find(x=>x.id===i.t); if(T.kind.indexOf('num')!==0) return; let c=palette(T.kind).find(x=>x[0].toLowerCase().indexOf(cs)===0);
+        if(!c){ for(const tid of ['flex100','num80','grabo100']){ const c2=palette(TYPES.find(x=>x.id===tid).kind).find(x=>x[0].toLowerCase().indexOf(cs)===0); if(c2){ i.t=tid; c=c2; break; } } }
+        if(c){ i.c=c; ok=true; } });
+      done.push(ok?'цифра — '+col.toLowerCase():'цифри такого кольору немає'); return; }
+    if(/риб'яч|рибяч|хвіст|хвост/.test(ph)){ const c=(FISH.find(f=>ph.indexOf(f[0].toLowerCase().slice(0,4))>=0)||[''])[0]; items.forEach((i,k)=>{if(isLat(i)){i.rib='fish';i.ribc=c||FISH[k%FISH.length][0];}}); done.push("риб'ячий хвіст"); return; }
+    if(/дощик/.test(ph)){ const c=(RAIN.find(f=>ph.indexOf(f[0].toLowerCase().slice(0,4))>=0)||RAIN[0])[0]; items.forEach(i=>{if(isLat(i)){i.rib='rain';i.ribc=c;}}); done.push('дощик '+c.toLowerCase()); return; }
+    if(/органз/.test(ph)){ const c=(ORG.find(f=>ph.indexOf(f[0].toLowerCase().slice(0,4))>=0)||ORG[0])[0]; items.forEach(i=>{if(isLat(i)){i.rib='org';i.ribc=c;}}); done.push('органза'); return; }
+    if(/бантик/.test(ph)&&!/фігур|велик/.test(ph)){ const c=(BOWS.find(b=>ph.indexOf(b[0].toLowerCase().slice(0,4))>=0)||BOWS[0])[0]; items.forEach(i=>{if(isLat(i)) i.bow=c;}); done.push('бантики'); return; }
+    if(/^(менше)/.test(ph)){ const L=matchItems(ph.replace(/^менше\s*/,'')); const n=numIn(ph)||2; L.forEach(i=>{i.q-=n; if(i.q<=0) items.splice(items.indexOf(i),1);}); done.push(!L.length?'не знайшла цього в композиції':'менше '+L.map(i=>String(i.c[0]).toLowerCase()).join(', ')); return; }
+    if(/^(додай|додати|добав|ще|більше|постав|хочу|давай|можна)/.test(ph)||phraseColor(ph)||phraseType(ph)){
+      const n=numIn(ph)||(/більше/.test(ph)?3:/^ще/.test(ph)?2:3); const r=addByPhrase(ph.replace(/^(додай|додати|добав|ще|більше|постав|хочу|давай|можна)\s*/,''),n); if(r) done.push('додала '+r); return; }
+  });
+  if(!done.length){ toast('Не зрозуміла 🙈 Спробуйте: «додай 3 рожеві», «прибери кота», «заміни синій на блакитний», «бюджет 3000»'); return; }
+  const out=[]; items.forEach(i=>{const s=out.find(o=>sameProps(o,i)); if(s) s.q+=i.q; else out.push(i);}); items.splice(0,items.length,...out);
+  renderAll(); $('autoq').value=''; toast('✏️ '+done.join('; ')+' · разом '+items.reduce((a,i)=>a+i.q*priceOf(i),0)+' грн');
+}
+function autoInput(txt){ txt=(txt||'').trim(); if(!txt) return; if(items.length&&(EDIT_RE.test(txt)||txt.split(/\s+/).length<=3&&!/рок|рік|річ/.test(txt))) applyEdit(txt); else runAuto(txt); }
+$('autogo').onclick=()=>autoInput($('autoq').value);
+$('autoq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();autoInput($('autoq').value);}});
+(function(){const q=new URLSearchParams(location.search), a=q.get('auto'), ed=q.get('edit'); if(a){ $('autoq').value=a; setTimeout(()=>runAuto(a),400); } else if(ed){ setTimeout(()=>{ if(items.length) applyEdit(ed); else runAuto(ed); },1200); }})();
 
 setTimeout(restoreLocal,300);
 (function(){const st=document.querySelector('.stage'),mini=$('mini');let vis=true;
