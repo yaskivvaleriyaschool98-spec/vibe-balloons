@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Vibe Balloons — конструктор композицій</title>
+<meta name="claude:search" content="Конструктор композицій з гелієвих кульок для Telegram-бота: клієнт обирає тип кульки, колір і кількість, а композиція одразу малюється на екрані й рахується сума. Фіолетовий стиль, мальовані кульки пастель, хром, конфеті, з написом і фольговані цифри. Схоже на калькулятор або онлайн-конфігуратор композицій.">
+<script src="https://telegram.org/js/telegram-web-app.js" onerror="void 0"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,700;1,700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--p:#55006D;--l:#E2A9F1;--bg1:#fbf3fd;--bg2:#f1dcf7;--t:#3d0a4f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--t);background:linear-gradient(180deg,var(--bg1),var(--bg2));min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 120px}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+h1{font-family:Lora,serif;font-size:26px;color:var(--p);line-height:1.05}
+h1 i{font-size:.78em;white-space:nowrap}
+html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button{touch-action:manipulation}
+.text{font-size:16px!important}
+.mini{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));width:84px;height:92px;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(85,0,109,.25);overflow:hidden;z-index:20;display:none;border:2px solid #E2A9F1;cursor:pointer}
+.mini svg{width:100%;height:100%}
+.mini.show{display:block}
+@media (max-width:400px){h1{font-size:22px}header .brand{font-size:9px;letter-spacing:2px}.wrap{padding-left:12px;padding-right:12px}.fgrid{grid-template-columns:repeat(3,1fr);gap:6px}.fgrid button{font-size:10.5px}.fgrid button img{height:66px}}
+@media (max-width:340px){.fgrid{grid-template-columns:repeat(2,1fr)}}
+h1 i{font-style:italic}
+.brand{font-size:11px;font-weight:700;letter-spacing:3px;color:#8a4a9e}
+.stage{background:radial-gradient(circle at 50% 35%,#fff,#f6e8fa 70%);border-radius:28px;box-shadow:0 14px 34px rgba(85,0,109,.12);overflow:hidden;position:relative}
+.stage svg{display:block;width:100%;height:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage image,.fgrid img{-webkit-user-drag:none;pointer-events:auto}
+.stage .bl{transition:transform .9s cubic-bezier(.3,1.25,.5,1)}
+.stage .st{transition:d .9s cubic-bezier(.3,1.1,.5,1),opacity .5s}
+.stage .wtb{transition:opacity .5s}
+.stage .ceil{transition:opacity .6s}
+.ceilwrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;position:relative;z-index:2}.bgsel{display:flex;gap:4px;background:rgba(255,255,255,.92);border-radius:999px;padding:3px;box-shadow:0 4px 14px rgba(85,0,109,.14)}.bgbtn{border:0;background:none;border-radius:999px;padding:6px 10px;font:600 12px Montserrat,system-ui,sans-serif;color:#55006D;cursor:pointer}.bgbtn.on{background:#55006D;color:#fff}
+.ceilbtn{border:0;border-radius:999px;padding:8px 14px;font:600 13px Montserrat,system-ui,sans-serif;background:rgba(255,255,255,.92);color:#55006D;box-shadow:0 4px 14px rgba(85,0,109,.18);cursor:pointer;display:none}
+.ceilbtn.on{background:#55006D;color:#fff}
+#svg .tap{cursor:pointer}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a4a9e;font-size:14px;padding:40px;pointer-events:none}
+.sec{margin-top:18px}
+.lab{font-size:11px;font-weight:700;letter-spacing:3px;color:#7a3a90;margin-bottom:8px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+.tg{grid-column:1/-1;font-size:12px;font-weight:600;color:#9a6aab;margin-top:4px}
+.types button{border:0;border-radius:16px;padding:10px 8px;line-height:1.2;text-align:center;font:600 13px Montserrat;background:#fff;color:var(--p);box-shadow:0 3px 10px rgba(85,0,109,.08);cursor:pointer;min-height:44px}
+.types button.on{background:var(--p);color:#fff}
+.types small{display:block;font-weight:500;font-size:11px;opacity:.75}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.sw button{aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;min-width:34px}
+.fgrid button{position:relative}.fgrid button::after{content:'';position:absolute;inset:4px 4px 34px;pointer-events:none;opacity:.12;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='50'%3E%3Ctext x='4' y='30' transform='rotate(-24 45 25)' font-family='serif' font-style='italic' font-weight='700' font-size='11' fill='%2355006D'%3EVibe Balloons%3C/text%3E%3C/svg%3E") repeat}
+.sw.figmode{display:block}
+.ftabs{display:flex;gap:8px;margin-bottom:10px}.ftabs button{flex:1;border:0;border-radius:14px;padding:10px;font:600 14px Montserrat,system-ui,sans-serif;background:#f3e6f7;color:#55006D;cursor:pointer;aspect-ratio:auto;box-shadow:none;min-width:0}.ftabs button.on{background:#55006D;color:#fff;outline:0}
+.fcats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}.fcats button{flex:0 0 auto;border:1px solid #e5cdee;border-radius:999px;padding:6px 12px;font:500 12.5px Montserrat,system-ui,sans-serif;background:#fff;color:#55006D;cursor:pointer;aspect-ratio:auto;box-shadow:none;min-width:0;white-space:nowrap}.fcats button.on{background:#E2A9F1;border-color:#E2A9F1;outline:0}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:360px;overflow-y:auto}.fgrid button{border:2px solid transparent;border-radius:16px;background:#fbf6fd;padding:6px 4px 8px;cursor:pointer;aspect-ratio:auto;box-shadow:none;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px/1.25 Montserrat,system-ui,sans-serif;color:#3b1747}.fgrid button img{width:100%;height:78px;object-fit:contain}.fgrid button small{color:#8a6a95;font-size:10.5px}.fgrid button.on{border-color:#55006D;background:#fff;outline:0}
+.sw button.on{outline:3px solid var(--p);outline-offset:1px}
+.sw.figmode button.on{outline:0}
+.cname{font-size:13px;margin-top:8px;color:#7a3a90;min-height:18px}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+#pick{position:fixed;inset:0;z-index:9000;background:rgba(40,10,50,.35);display:none;align-items:flex-end;justify-content:center}#pick.show{display:flex}.pk-card{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(85,0,109,.2);display:flex;flex-direction:column;gap:12px;max-height:80vh;overflow:auto}.pk-h{display:flex;flex-direction:column;position:relative;padding-right:40px;color:#55006D;font-family:Montserrat,sans-serif}.pk-h b{font-size:16px}.pk-h span{font-size:12px;color:#8a4aa0;margin-top:2px}.pk-x{position:absolute;right:0;top:-4px;border:0;background:#f3e6f7;color:#55006D;border-radius:50%;width:32px;height:32px;font-size:20px;cursor:pointer}.pk-del{border:0;border-radius:14px;padding:12px;background:#fde8ec;color:#b3132b;font:700 14px Montserrat,sans-serif;cursor:pointer}.stage .pick{cursor:pointer}.pickhint{width:100%;text-align:center;font:500 11px Montserrat,sans-serif;color:#8a4aa0}.allbtn{border:0!important;background:#55006D!important;color:#fff!important;border-radius:999px;padding:9px 14px!important;font:700 13px Montserrat,sans-serif!important;cursor:pointer}.fsearch{width:100%;margin-bottom:8px}.fsearch input{width:100%;box-sizing:border-box;border:2px solid #ecd6f3;border-radius:14px;padding:12px 14px;font:500 15px Montserrat,sans-serif;color:#55006D;background:#fff;outline:none}.fsearch input:focus{border-color:#55006D}.fnone{grid-column:1/-1;text-align:center;padding:18px 8px;color:#8a4aa0;font:600 14px Montserrat,sans-serif}.fnone small{font-weight:500;font-size:12px}.addons{width:100%;display:flex;flex-direction:column;gap:8px;margin-top:4px}.ad{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ad span{width:100%;font:600 12px Montserrat,sans-serif;color:#8a4aa0}.ad button{border:2px solid #ecd6f3;background:#fff;border-radius:999px;padding:6px 11px;font:600 12px Montserrat,sans-serif;color:#55006D;display:flex;align-items:center;gap:5px;cursor:pointer}.ad button.on{border-color:#55006D;background:#55006D;color:#fff}.ad i{width:12px;height:12px;border-radius:50%;border:1px solid #cbb;display:inline-block}.digits{flex:1;border:2px solid #e6c6f0;border-radius:14px;padding:11px 14px;font:700 18px Montserrat;color:var(--p);background:#fff;min-height:48px}
+.text{flex:1;border:2px solid #e6c6f0;border-radius:14px;padding:11px 14px;font:600 15px Montserrat;color:var(--p);background:#fff;min-height:48px}
+.qty{display:flex;align-items:center;background:#fff;border-radius:999px;box-shadow:0 3px 10px rgba(85,0,109,.08)}
+.qty button{width:44px;height:44px;border:0;background:none;font:700 22px Montserrat;color:var(--p);cursor:pointer}
+.qty span{min-width:28px;text-align:center;font-weight:700}
+.add{border:0;border-radius:999px;background:var(--p);color:#fff;font:700 14px Montserrat;padding:0 18px;height:48px;cursor:pointer;white-space:nowrap}
+.list{background:#fff;border-radius:22px;padding:6px 16px;box-shadow:0 8px 24px rgba(85,0,109,.08)}
+.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dotted #e3bdf0;font-size:14px}
+.it:last-child{border-bottom:0}
+.dot{width:18px;height:18px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 -3px 5px rgba(0,0,0,.15)}
+.it .n{flex:1}
+.it b{color:var(--p)}
+.it button{border:0;background:#f4e4f8;color:var(--p);width:32px;height:32px;border-radius:50%;font:700 16px Montserrat;cursor:pointer}
+.none{padding:14px 0;color:#9a6aab;font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-top:1px solid #ecd2f4;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.sum{flex:1}
+.sum small{display:block;font-size:11px;letter-spacing:2px;color:#8a4a9e;font-weight:700}
+.sum b{font-size:24px;color:var(--p)}
+.go{border:0;border-radius:999px;background:var(--p);color:#fff;font:800 15px Montserrat;padding:0 22px;height:52px;cursor:pointer;box-shadow:0 10px 24px rgba(85,0,109,.3)}
+.go:disabled{opacity:.4}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--p);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Зберіть <i>свою композицію</i></h1><span class="brand">VIBE BALLOONS</span></header>
+  <div class="stage"><svg id="svg" viewBox="0 0 400 440" role="img" aria-label="Візуалізація композиції"></svg><div class="empty" id="empty">Оберіть кульки нижче —<br>композиція з'явиться тут 🎈</div></div><div class="ceilwrap"><button class="ceilbtn" id="ceilbtn" type="button">☁️ Під стелю</button><div class="pickhint" id="pickhint">👆 Натисніть на кульку, щоб додати стрічку, бантики або видалити</div></div>
+
+  <div class="sec"><div class="lab">ТИП КУЛЬКИ</div><div class="types" id="types"></div></div>
+  <div class="sec"><div class="lab">КОЛІР</div><div class="sw" id="sw"></div><div class="cname" id="cname"></div>
+    <div class="row" id="extra"></div>
+    <div class="row"><div class="qty" id="qtyBox"><button id="minus" aria-label="Менше">−</button><span id="q">1</span><button id="plus" aria-label="Більше">＋</button></div><button class="add" id="add">Додати в композицію</button></div>
+  </div>
+  <div class="sec"><div class="lab">ВАША КОМПОЗИЦІЯ</div><div class="list" id="list"></div></div>
+</div>
+<div class="mini" id="mini" aria-label="Переглянути композицію"></div><div class="bar"><div class="in"><div class="sum"><small>РАЗОМ</small><b id="total">0 грн</b></div><button class="go" id="go" disabled>Замовити</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPES=[
+ {id:'pastel',name:'Пастель',price:95,kind:'latex'},
+ {id:'print',name:'З написом',price:100,kind:'print'},
+ {id:'chrome',name:'Хром',price:115,kind:'chrome'},
+ {id:'confetti',name:'З конфеті',price:120,kind:'confetti',extra:1},
+ {id:'bows',name:'Бантики',price:20,kind:'addbow',extra:1,addon:1,ptxt:'+20 грн / кулька'},
+ {id:'ribbons',name:'Декоративні стрічки',price:0,kind:'addrib',extra:1,addon:1,ptxt:'0–25 грн / кулька'},
+ {id:'star45',name:'Зірка 45 см',price:160,kind:'star',fig:1},
+ {id:'heart45',name:'Серце 45 см',price:160,kind:'heart',fig:1},
+ {id:'figure',name:'Велика фігура',price:-1,kind:'fig',fig:1},
+ {id:'num80',name:'Цифра 80 см',price:370,kind:'numfoil',per:'цифра'},
+ {id:'flex100',name:'Цифра 100 см Flex',price:500,kind:'numflex',per:'цифра',big:1},
+ {id:'grabo100',name:'Цифра 100 см Grabo',price:580,kind:'numgrabo',per:'цифра',big:1},
+];
+const PASTEL=[["Білий", "#edf2ee", "real/08.webp", 0.767], ["Ванільний", "#f6eed9", "real/09.webp", 0.767], ["Рожевий", "#f9c9d9", "real/12.webp", 0.767], ["Цикламен", "#be81ab", "real/13.webp", 0.767], ["Червоний", "#d4223c", "real/07.webp", 0.767], ["Жовтий", "#f7e64e", "real/03.webp", 0.763], ["Салатовий", "#b8d654", "real/04.webp", 0.767], ["Бірюзовий", "#00a698", "real/02.webp", 0.763], ["Блакитний", "#b1dced", "real/00.webp", 0.767], ["Волошковий", "#507eb2", "real/10.webp", 0.767], ["Синій", "#015f9f", "real/05.webp", 0.767], ["Темно-синій", "#263b98", "real/14.webp", 0.767], ["Фіолетовий", "#4c328c", "real/01.webp", 0.767], ["Теплий сірий", "#b5adaa", "real/15.webp", 0.767], ["Графіт", "#746b6b", "real/06.webp", 0.723], ["Шоколадний", "#482b23", "real/11.webp", 0.767], ["Чорний", "#191313", "real/16.webp", 0.767]];
+const METAL=[["Золото", "#b7a565", "real/c0.webp", 0.767], ["Срібло", "#c4cccf", "real/c1.webp", 0.767], ["Блакитний хром", "#5d90a3", "real/c2.webp", 0.767], ["Зелений хром", "#6aa7a1", "real/c3.webp", 0.767]];
+const FOIL=[['Золото','#d8b25a'],['Срібло','#c9ccd2'],['Рожеве золото','#e3a493'],['Червоний','#d43a44'],['Рожевий','#f08bb8'],['Блакитний','#86c8ec'],['Синій','#3d63c2'],['Чорний','#2c2c30'],['Білий','#f4f2ee'],['Бузковий','#b99be0']];
+const CONF=[['Синє конфеті','#2f5fd0'],['Рожеве конфеті','#f08bb8'],['Золоте конфеті','#d8b25a'],['Срібне конфеті','#c9ccd2']];
+const PRINT=PASTEL;
+const HEART=[["Макарун рожеве", "#ce8090", "real/heart/h00.webp", 1.053], ["Неон жовте", "#d3e60a", "real/heart/h01.webp", 1.0], ["Неон рожеве", "#fd159b", "real/heart/h02.webp", 0.983], ["Неон помаранчеве", "#fe8307", "real/heart/h03.webp", 0.977], ["Неон зелене", "#01e241", "real/heart/h04.webp", 0.973], ["Пастель світло-помаранчеве", "#e0b4a5", "real/heart/h05.webp", 1.024], ["Омбре біло-блакитне", "#bddee0", "real/heart/h06.webp", 1.034], ["Сатин темно-зелене", "#3b5a4a", "real/heart/h07.webp", 1.024], ["Рожеве золото", "#dba89b", "real/heart/h08.webp", 1.024], ["Металік градієнт", "multi", "real/heart/h09.webp", 1.02], ["Сатин блакитне", "#a1cfd3", "real/heart/h10.webp", 0.993], ["Матове шоколадне", "#7c5433", "real/heart/h11.webp", 1.02], ["Матове зоряно-золоте", "#957d69", "real/heart/h12.webp", 1.02], ["Металік синє", "#265fa5", "real/heart/h13.webp", 1.024], ["Пастель м'ятне", "#8bc8a4", "real/heart/h14.webp", 1.02], ["Сатин лимон", "#b49d4a", "real/heart/h15.webp", 1.024], ["Матове вінтажна троянда", "#c18979", "real/heart/h16.webp", 1.02], ["Матове оливкове", "#6a7543", "real/heart/h17.webp", 1.02], ["Матове місячно-срібне", "#918f8c", "real/heart/h18.webp", 1.02], ["Матове кремовий латте", "#c2b7a8", "real/heart/h19.webp", 1.017], ["Сатин коричневе", "#7e675a", "real/heart/h20.webp", 1.024], ["Сатин чорне", "#313031", "real/heart/h21.webp", 1.024], ["Сатин машрум", "#a89893", "real/heart/h22.webp", 1.024], ["Сатин синя сталь", "#537795", "real/heart/h23.webp", 1.024], ["Пастель полуничне", "#e16b7d", "real/heart/h24.webp", 1.02], ["Сатин кремове", "#d1ccbb", "real/heart/h25.webp", 1.024], ["Металік помаранчеве", "#c74b08", "real/heart/h26.webp", 1.031], ["Металік лайм", "#97d91c", "real/heart/h27.webp", 1.024], ["Пастель чорне", "#23211c", "real/heart/h28.webp", 1.02], ["Омбре біло-рожеве", "#f5dae4", "real/heart/h29.webp", 1.031], ["Сатин бузкове", "#b19fd2", "real/heart/h30.webp", 0.993], ["Пастель біле", "#e7e1e8", "real/heart/h31.webp", 1.02], ["Металік лілове", "#8080b0", "real/heart/h32.webp", 1.024], ["Металік рожеве", "#dfa4c4", "real/heart/h33.webp", 1.024], ["Металік смарагдове", "#7ab6a7", "real/heart/h34.webp", 1.027], ["Пастель блакитне", "#8aced5", "real/heart/h35.webp", 1.014], ["Пастель рожеве", "#f2bed6", "real/heart/h36.webp", 1.031], ["Металік срібне", "#ccced2", "real/heart/h37.webp", 1.024], ["Металік фіолетове", "#534a99", "real/heart/h38.webp", 1.024], ["Металік червоне", "#d3083f", "real/heart/h39.webp", 1.024], ["Металік зелене", "#02683b", "real/heart/h40.webp", 1.024], ["Металік золоте", "#bf951f", "real/heart/h41.webp", 1.02], ["Металік фуксія", "#d44e8d", "real/heart/h42.webp", 1.024], ["Кобальтовий пісочний", "#af9f8b", "real/heart/h43.webp", 1.038], ["Кобальтовий синій", "#3e4ca6", "real/heart/h44.webp", 0.99], ["Кобальтовий срібний", "#b9bbc3", "real/heart/h45.webp", 1.06], ["Сатин сіра сталь", "#898989", "real/heart/h46.webp", 1.02]];
+const FIGS=[["Ведмедик з соскою рожевий", "#ffffff", "real/fig/f000.webp", 0.677, "92×59 см", "g", "Малюкам", "Flexmetal", 240], ["Кошеня з шарфом рожеве", "#ffffff", "real/fig/f001.webp", 1.007, "91×93 см", "g", "Тварини", "Flexmetal", 300], ["Голова єдинорога райдужна", "#ffffff", "real/fig/f002.webp", 0.84, "101×79 см", "g", "Єдинороги і принцеси", "Flexmetal", 330], ["Поні Пінкі Пай", "#ffffff", "real/fig/f003.webp", 1.056, "92×104 см", "g", "Мультгерої", "Flexmetal", 280], ["Леді Баг", "#ffffff", "real/fig/f004.webp", 0.863, "85×51 см", "g", "Мультгерої", "Flexmetal", 320], ["Замок і принцеси", "#ffffff", "real/fig/f005.webp", 0.823, "87×78 см", "g", "Єдинороги і принцеси", "Flexmetal", 440], ["Єдиноріг з рожевою гривою", "#ffffff", "real/fig/f006.webp", 0.927, "105×101 см", "g", "Єдинороги і принцеси", "Flexmetal", 340], ["Лялька ЛОЛ Діва", "#ffffff", "real/fig/f007.webp", 0.773, "85×64 см", "g", "Мультгерої", "Flexmetal", 270], ["Кіт-єдиноріг рожевий", "#ffffff", "real/fig/f008.webp", 0.783, "88×73 см", "g", "Єдинороги і принцеси", "Flexmetal", 260], ["Соска Welcome Baby рожева", "#ffffff", "real/fig/f009.webp", 0.643, "101×58 см", "g", "Малюкам", "Flexmetal", 360], ["Голова слона рожева", "#ffffff", "real/fig/f010.webp", 1.071, "81×99 см", "g", "Тварини", "Flexmetal", 350], ["Лелека з дівчинкою", "#ffffff", "real/fig/f011.webp", 1.235, "80×96 см", "g", "Малюкам", "Flexmetal", 390], ["Фламінго", "#ffffff", "real/fig/f012.webp", 0.683, "130×75 см", "g", "Тварини", "Flexmetal", 310], ["Візочок It's a Girl", "#ffffff", "real/fig/f013.webp", 0.93, "89×74 см", "g", "Малюкам", "Flexmetal", 480], ["Щенячий патруль — Скай", "#ffffff", "real/fig/f014.webp", 0.89, "79×76 см", "g", "Мультгерої", "Flexmetal", 270], ["Джип червоний", "#ffffff", "real/fig/f015.webp", 1.429, "68×96 см", "b", "Транспорт", "Flexmetal", 320], ["Піратський корабель", "#ffffff", "real/fig/f016.webp", 0.847, "103×78 см", "b", "Транспорт", "Flexmetal", 360], ["Ведмедик з соскою блакитний", "#ffffff", "real/fig/f017.webp", 0.677, "92×59 см", "b", "Малюкам", "Flexmetal", 240], ["Тачки — Блискавка Маквін", "#ffffff", "real/fig/f018.webp", 1.863, "52×82 см", "b", "Мультгерої", "Flexmetal", 320], ["Акула синя", "#ffffff", "real/fig/f019.webp", 1.613, "69×101 см", "b", "Морські", "Flexmetal", 290], ["Паровозик", "#ffffff", "real/fig/f020.webp", 1.442, "70×80 см", "b", "Транспорт", "Flexmetal", 300], ["Тиранозавр", "#ffffff", "real/fig/f021.webp", 0.957, "84×82 см", "b", "Динозаври і дракони", "Flexmetal", 350], ["Візочок It's a Boy", "#ffffff", "real/fig/f022.webp", 0.93, "89×74 см", "b", "Малюкам", "Flexmetal", 480], ["Мотоцикліст", "#ffffff", "real/fig/f023.webp", 1.357, "66×84 см", "b", "Транспорт", "Flexmetal", 290], ["Щенячий патруль — Кремез", "#ffffff", "real/fig/f024.webp", 0.763, "78×62 см", "b", "Мультгерої", "Flexmetal", 260], ["Пожежна машина", "#ffffff", "real/fig/f025.webp", 1.293, "78×78 см", "b", "Транспорт", "Flexmetal", 420], ["Трансформер Оптімус Прайм", "#ffffff", "real/fig/f026.webp", 0.66, "76×53 см", "b", "Мультгерої", "Flexmetal", 350], ["Трансформер Бамблбі", "#ffffff", "real/fig/f027.webp", 0.667, "74×49 см", "b", "Мультгерої", "Flexmetal", 320], ["Трактор синій", "#ffffff", "real/fig/f028.webp", 1.322, "75×94 см", "b", "Транспорт", "Flexmetal", 340], ["Голова слона блакитна", "#ffffff", "real/fig/f029.webp", 1.075, "81×99 см", "b", "Тварини", "Flexmetal", 360], ["Лелека з хлопчиком", "#ffffff", "real/fig/f030.webp", 1.24, "80×96 см", "b", "Малюкам", "Flexmetal", 390], ["Гвинтокрил червоний", "#ffffff", "real/fig/f031.webp", 1.744, "52×100 см", "b", "Транспорт", "Flexmetal", 250], ["Зебра", "#ffffff", "real/fig/f032.webp", 0.99, "75×107 см", "b", "Тварини", "Flexmetal", 270], ["Лев", "#ffffff", "real/fig/f033.webp", 1.064, "80×83 см", "b", "Тварини", "Flexmetal", 350], ["Панда", "#ffffff", "real/fig/f034.webp", 0.73, "83×56 см", "a", "Тварини", "Flexmetal", 290], ["Коала", "#ffffff", "real/fig/f035.webp", 0.853, "79×69 см", "a", "Тварини", "Flexmetal", 290], ["Тигреня", "#ffffff", "real/fig/f036.webp", 0.82, "92×72 см", "b", "Тварини", "Flexmetal", 400], ["Сова біла", "#ffffff", "real/fig/f037.webp", 1.053, "80×71 см", "a", "Тварини", "Flexmetal", 390], ["Голова єдинорога макарун", "#ffffff", "real/fig/f038.webp", 0.733, "81×55 см", "g", "Єдинороги і принцеси", "Grabo", 570], ["Корона Birthday Queen", "#ffffff", "real/fig/f039.webp", 1.21, "58×75 см", "g", "День народження", "Grabo", 560], ["Корона рожева голографія", "#ffffff", "real/fig/f040.webp", 1.2, "58×75 см", "g", "День народження", "Grabo", 610], ["Барбі принцеса", "#ffffff", "real/fig/f041.webp", 0.72, "90×50 см", "g", "Мультгерої", "Grabo", 440], ["Лялька ЛОЛ в окулярах", "#ffffff", "real/fig/f042.webp", 0.553, "76×42 см", "g", "Мультгерої", "Grabo", 340], ["Лялька ЛОЛ Квін Бі", "#ffffff", "real/fig/f043.webp", 0.677, "71×48 см", "g", "Мультгерої", "Grabo", 320], ["Русалонька", "#ffffff", "real/fig/f044.webp", 0.657, "79×48 см", "g", "Єдинороги і принцеси", "Grabo", 600], ["Свинка Пеппа", "#ffffff", "real/fig/f045.webp", 0.76, "76×59 см", "g", "Мультгерої", "Grabo", 370], ["Голова кролика з квіточками", "#ffffff", "real/fig/f046.webp", 1.176, "67×77 см", "g", "Тварини", "Grabo", 500], ["Голова єдинорога в квітах", "#ffffff", "real/fig/f047.webp", 0.97, "82×74 см", "g", "Єдинороги і принцеси", "Grabo", 510], ["Морський єдиноріг", "#ffffff", "real/fig/f048.webp", 1.167, "83×78 см", "g", "Єдинороги і принцеси", "Grabo", 600], ["Лелека з дівчинкою", "#ffffff", "real/fig/f049.webp", 1.06, "82×99 см", "g", "Малюкам", "Grabo", 760], ["Бант рожевий", "#ffffff", "real/fig/f050.webp", 1.186, "73×90 см", "g", "День народження", "Grabo", 620], ["Смурфетка", "#ffffff", "real/fig/f051.webp", 0.59, "107×57 см", "g", "Мультгерої", "Grabo", 400], ["Лабубу рожевий", "#ffffff", "real/fig/f052.webp", 0.643, "80×64 см", "g", "Мультгерої", "Grabo", 400], ["Фламінго Happy Birthday", "#ffffff", "real/fig/f053.webp", 0.657, "105×65 см", "g", "День народження", "Grabo", 680], ["Лебідь з бантиком", "#ffffff", "real/fig/f054.webp", 0.783, "72×53 см", "g", "Тварини", "Grabo", 520], ["Метелик кремовий", "#ffffff", "real/fig/f055.webp", 1.172, "72×99 см", "g", "Тварини", "Grabo", 610], ["Щенячий патруль — Еверест", "#ffffff", "real/fig/f056.webp", 0.8, "70×58 см", "g", "Мультгерої", "Grabo", 340], ["Корона Birthday King", "#ffffff", "real/fig/f057.webp", 1.23, "58×75 см", "b", "День народження", "Grabo", 560], ["Ніндзя синій", "#ffffff", "real/fig/f058.webp", 0.947, "72×69 см", "b", "Мультгерої", "Grabo", 360], ["Щенячий патруль — Чейз", "#ffffff", "real/fig/f059.webp", 0.647, "78×46 см", "b", "Мультгерої", "Grabo", 380], ["Щенячий патруль — Маршал", "#ffffff", "real/fig/f060.webp", 0.627, "74×46 см", "b", "Мультгерої", "Grabo", 350], ["Бетмен", "#ffffff", "real/fig/f061.webp", 1.103, "91×90 см", "b", "Мультгерої", "Grabo", 470], ["Спайдермен", "#ffffff", "real/fig/f062.webp", 0.967, "79×76 см", "b", "Мультгерої", "Grabo", 380], ["Формула 1", "#ffffff", "real/fig/f063.webp", 2.419, "100×41 см", "b", "Транспорт", "Grabo", 470], ["Динозавр у ковпаку", "#ffffff", "real/fig/f064.webp", 0.76, "71×92 см", "b", "Динозаври і дракони", "Grabo", 690], ["Леон (Brawl Stars)", "#ffffff", "real/fig/f065.webp", 0.75, "80×56 см", "b", "Мультгерої", "Grabo", 380], ["Посіпака Стюарт", "#ffffff", "real/fig/f066.webp", 0.693, "80×60 см", "b", "Мультгерої", "Grabo", 390], ["Пожежна машина", "#ffffff", "real/fig/f067.webp", 1.456, "48×79 см", "b", "Транспорт", "Grabo", 680], ["Потяг Happy Birthday", "#ffffff", "real/fig/f068.webp", 1.471, "47×75 см", "b", "Транспорт", "Grabo", 540], ["Екскаватор Happy Birthday", "#ffffff", "real/fig/f069.webp", 1.215, "65×77 см", "b", "Транспорт", "Grabo", 710], ["Самоскид", "#ffffff", "real/fig/f070.webp", 1.389, "61×86 см", "b", "Транспорт", "Grabo", 780], ["Лелека з хлопчиком", "#ffffff", "real/fig/f071.webp", 1.027, "82×99 см", "b", "Малюкам", "Grabo", 760], ["Літак червоний", "#ffffff", "real/fig/f072.webp", 1.546, "56×88 см", "b", "Транспорт", "Grabo", 630], ["Акула", "#ffffff", "real/fig/f073.webp", 1.415, "55×88 см", "b", "Морські", "Grabo", 540], ["Інопланетянин", "#ffffff", "real/fig/f074.webp", 0.917, "72×66 см", "b", "Ігри, спорт, космос", "Grabo", 540], ["Джойстик", "#ffffff", "real/fig/f075.webp", 1.493, "49×75 см", "b", "Ігри, спорт, космос", "Grabo", 610], ["Трактор зелений", "#ffffff", "real/fig/f076.webp", 1.316, "70×53 см", "b", "Транспорт", "Grabo", 640], ["Футбольний бутс", "#ffffff", "real/fig/f077.webp", 1.911, "35×70 см", "b", "Ігри, спорт, космос", "Grabo", 490], ["Губка Боб", "#ffffff", "real/fig/f078.webp", 0.877, "73×67 см", "a", "Мультгерої", "Grabo", 320], ["Лабубу коричневий", "#ffffff", "real/fig/f079.webp", 0.66, "80×64 см", "a", "Мультгерої", "Grabo", 390], ["Жираф", "#ffffff", "real/fig/f080.webp", 0.6, "99×57 см", "a", "Тварини", "Grabo", 640], ["Левеня", "#ffffff", "real/fig/f081.webp", 0.7, "79×56 см", "a", "Тварини", "Grabo", 700], ["Слон", "#ffffff", "real/fig/f082.webp", 1.333, "64×84 см", "a", "Тварини", "Grabo", 810], ["Цуценя в ковпаку", "#ffffff", "real/fig/f083.webp", 0.537, "92×48 см", "a", "День народження", "Grabo", 550], ["Кошеня в ковпаку", "#ffffff", "real/fig/f084.webp", 0.463, "91×40 см", "a", "День народження", "Grabo", 590], ["Кекс Happy Birthday", "#ffffff", "real/fig/f085.webp", 0.883, "71×58 см", "a", "День народження", "Grabo", 690], ["Торт Happy Birthday", "#ffffff", "real/fig/f086.webp", 0.807, "71×56 см", "a", "День народження", "Grabo", 620], ["Такса Happy Birthday", "#ffffff", "real/fig/f087.webp", 1.23, "67×94 см", "a", "День народження", "Grabo", 660], ["Далматинець", "#ffffff", "real/fig/f088.webp", 0.543, "84×46 см", "a", "Тварини", "Grabo", 510], ["Ведмедик з бантиком", "#ffffff", "real/fig/f089.webp", 0.74, "54×81 см", "a", "Тварини", "Grabo", 700], ["Милий жираф", "#ffffff", "real/fig/f090.webp", 0.767, "100×80 см", "g", "Тварини", "Party Deco", 710], ["Слоненя біле", "#ffffff", "real/fig/f091.webp", 1.376, "58×83 см", "a", "Тварини", "Party Deco", 400], ["Рожевий леопард", "#ffffff", "real/fig/f092.webp", 1.622, "80×114 см", "g", "Тварини", "Party Deco", 590], ["Метелик рожевий", "#ffffff", "real/fig/f093.webp", 1.695, "80×110 см", "g", "Тварини", "Party Deco", 600], ["Кролик кремовий", "#ffffff", "real/fig/f094.webp", 0.993, "84×82 см", "g", "Тварини", "Party Deco", 530], ["Голова мишеня рожева", "#ffffff", "real/fig/f095.webp", 1.415, "64×96 см", "g", "Тварини", "Party Deco", 550], ["Ведмедик на місяці рожевий", "#ffffff", "real/fig/f096.webp", 0.847, "98×80 см", "g", "Малюкам", "Party Deco", 590], ["Лелека рожевий", "#ffffff", "real/fig/f097.webp", 2.83, "103×58 см", "g", "Малюкам", "Party Deco", 510], ["Кішечка з бантом", "#ffffff", "real/fig/f098.webp", 1.034, "77×83 см", "g", "Тварини", "Party Deco", 700], ["Єдиноріг у стрибку", "#ffffff", "real/fig/f099.webp", 1.322, "83×113 см", "g", "Єдинороги і принцеси", "Party Deco", 700], ["Морський коник", "#ffffff", "real/fig/f100.webp", 0.46, "110×63 см", "g", "Морські", "Party Deco", 540], ["Ведмедик у літаку рожевий", "#ffffff", "real/fig/f101.webp", 1.596, "61×94 см", "g", "Малюкам", "Party Deco", 710], ["Фламінго", "#ffffff", "real/fig/f102.webp", 0.63, "85×69 см", "g", "Тварини", "Party Deco", 680], ["Єдиноріг з бузковою гривою", "#ffffff", "real/fig/f103.webp", 0.773, "100×64 см", "g", "Єдинороги і принцеси", "Party Deco", 600], ["Нарвал блакитний", "#ffffff", "real/fig/f104.webp", 0.707, "87×58 см", "a", "Морські", "Party Deco", 380], ["Акула", "#ffffff", "real/fig/f105.webp", 1.948, "62×102 см", "b", "Морські", "Party Deco", 520], ["Машина червона", "#ffffff", "real/fig/f106.webp", 1.948, "63×111 см", "b", "Транспорт", "Party Deco", 560], ["Літак", "#ffffff", "real/fig/f107.webp", 2.239, "39×91 см", "b", "Транспорт", "Party Deco", 540], ["Кит блакитний", "#ffffff", "real/fig/f108.webp", 1.435, "60×93 см", "b", "Морські", "Party Deco", 530], ["Ведмедик у комбінезоні", "#ffffff", "real/fig/f109.webp", 0.6, "104×72 см", "b", "Малюкам", "Party Deco", 510], ["Ведмедик на місяці блакитний", "#ffffff", "real/fig/f110.webp", 0.843, "98×80 см", "b", "Малюкам", "Party Deco", 590], ["Вогнедишний дракон", "#ffffff", "real/fig/f111.webp", 1.384, "90×120 см", "b", "Динозаври і дракони", "Party Deco", 830], ["Ведмедик у літаку блакитний", "#ffffff", "real/fig/f112.webp", 1.587, "61×94 см", "b", "Малюкам", "Party Deco", 710], ["Бетонозмішувач", "#ffffff", "real/fig/f113.webp", 1.622, "65×89 см", "b", "Транспорт", "Party Deco", 560], ["Вантажівка", "#ffffff", "real/fig/f114.webp", 1.158, "87×69 см", "b", "Транспорт", "Party Deco", 560], ["Т-Рекс", "#ffffff", "real/fig/f115.webp", 0.963, "98×92 см", "b", "Динозаври і дракони", "Party Deco", 780], ["Екскаватор", "#ffffff", "real/fig/f116.webp", 1.255, "68×93 см", "b", "Транспорт", "Party Deco", 570], ["Тигр", "#ffffff", "real/fig/f117.webp", 1.493, "81×104 см", "b", "Тварини", "Party Deco", 630], ["Сова Гедвіґа", "#ffffff", "real/fig/f118.webp", 1.364, "112×78 см", "a", "Тварини", "Party Deco", 820], ["Винищувач", "#ffffff", "real/fig/f119.webp", 0.81, "114×91 см", "b", "Транспорт", "Party Deco", 640], ["Стопа It's a Girl", "#ffffff", "real/fig/f120.webp", 0.643, "91×64 см", "g", "Малюкам", "Flexmetal", 350], ["Стопа It's a Boy", "#ffffff", "real/fig/f121.webp", 0.637, "91×64 см", "b", "Малюкам", "Flexmetal", 370], ["Соска Welcome Baby блакитна", "#ffffff", "real/fig/f122.webp", 0.647, "101×58 см", "b", "Малюкам", "Flexmetal", 360], ["Пляшечка It's a Boy", "#ffffff", "real/fig/f123.webp", 0.437, "80×43 см", "b", "Малюкам", "Flexmetal", 320], ["Пляшечка It's a Girl", "#ffffff", "real/fig/f124.webp", 0.437, "80×43 см", "g", "Малюкам", "Flexmetal", 320], ["Повітряна куля New Baby блакитна", "#ffffff", "real/fig/f125.webp", 0.703, "90×65 см", "b", "Малюкам", "Flexmetal", 290], ["Повітряна куля New Baby рожева", "#ffffff", "real/fig/f126.webp", 0.707, "90×65 см", "g", "Малюкам", "Flexmetal", 290], ["Ведмедик на місяці", "#ffffff", "real/fig/f127.webp", 0.963, "64×76 см", "a", "Малюкам", "Flexmetal", 310], ["Брязкальце ведмедик", "#ffffff", "real/fig/f128.webp", 0.63, "88×61 см", "a", "Малюкам", "Party Deco", 490], ["Welcome Baby — ковчег з тваринами", "#ffffff", "real/fig/f129.webp", 1.075, "64×72 см", "a", "Малюкам", "Grabo", 770]];
+let figG='g', figCat='Усі';
+const RIB_PRICE=25, BOW_PRICE=20;
+const priceOf=i=>{const T=TYPES.find(t=>t.id===i.t);if(T.kind==='addrib')return i.c[4]==='curl'?0:RIB_PRICE;if(T.kind==='addbow')return BOW_PRICE;return T.kind==='fig'?(i.c[8]||0):T.price+((i.rib==='fish'||i.rib==='org')?RIB_PRICE:0)+(i.bow?BOW_PRICE:0);};
+const STAR=[["М'ятна пастель", "#8fc9ad", "real/star/s00.webp", 1.013], ["Мокко сатин", "#9a8c84", "real/star/s01.webp", 1.007], ["Смарагдова сатин", "#2fa486", "real/star/s02.webp", 1.013], ["Шоколадна сатин", "#8c6e60", "real/star/s03.webp", 1.007], ["Кремова", "#efe1b5", "real/star/s04.webp", 1.01], ["Ройбуш", "#8a3c3e", "real/star/s05.webp", 1.007], ["Сталева синя", "#5e7fa0", "real/star/s06.webp", 1.007], ["Сталева сіра", "#8d8c8b", "real/star/s07.webp", 1.007], ["Чорна сатин", "#2e3134", "real/star/s08.webp", 1.007], ["Зелена", "#1f8a4c", "real/star/s09.webp", 1.027], ["Золота", "#d8ac3a", "real/star/s10.webp", 1.027], ["Лимонна сатин", "#cdb25a", "real/star/s11.webp", 1.007], ["Капрі", "#2fb3d0", "real/star/s12.webp", 1.013], ["Темно-синя", "#234d94", "real/star/s13.webp", 1.013], ["Помаранчева", "#c9472b", "real/star/s14.webp", 1.007], ["Бузкова", "#b893e8", "real/star/s15.webp", 1.027], ["Фуксія", "#e0379a", "real/star/s16.webp", 1.04], ["Райдужна", "multi", "real/star/s17.webp", 1.037], ["Теракотова", "#c43a12", "real/star/s18.webp", 1.023], ["Рожева металік", "#f2a8d8", "real/star/s19.webp", 1.023], ["Рожеве золото", "#e0aa95", "real/star/s20.webp", 1.03], ["М'ятна сатин", "#5ccfa8", "real/star/s21.webp", 1.017], ["Червона", "#f0302f", "real/star/s22.webp", 1.027], ["Біла", "#f4f6f5", "real/star/s23.webp", 1.033], ["Ніжно-рожева сатин", "#f4bfd6", "real/star/s24.webp", 1.033], ["Чорна", "#1a1a1a", "real/star/s25.webp", 1.023], ["Блакитна сатин", "#a9d8e6", "real/star/s26.webp", 1.04], ["Рожева пастель", "#e47f96", "real/star/s27.webp", 1.01], ["Темно-зелена", "#2f5e4f", "real/star/s28.webp", 1.007], ["Персикова", "#f0cbb4", "real/star/s29.webp", 1.013]];
+const FLEX=[['Блакитний','#a9d8f2','b'],['Рожевий','#f6bcd6','p'],['Золото','#e0b83a','xg'],['Срібло','#cfd3d6','xs'],['Чорний','#1d1d22','xk'],['Червоний','#c2202e','xr'],['Синій','#1f63c9','xb'],['Кремовий сатин','#ecdcc4','xc']];
+const GRABO=[['Рожевий пастель','#f2c3d8','gp'],['Рожева сакура','#f6b3d1','gs'],['Блакитний лотос','#7d9ce4','gb'],['Кремовий сатин (Нюд)','#e7c3a5','gn']];
+const F80=[['Золото','#e0b83a','fg'],['Срібло','#cfd3d6','fs']];
+const FLEXA={"gn0": 0.766, "gn1": 0.472, "gn2": 0.738, "gn3": 0.613, "gn4": 0.681, "gn5": 0.738, "gn6": 0.666, "gn7": 0.669, "gn8": 0.675, "gn9": 0.662, "xc0": 0.741, "xc1": 0.478, "xc2": 0.666, "xc3": 0.637, "xc4": 0.684, "xc5": 0.706, "xc6": 0.625, "xc7": 0.634, "xc8": 0.666, "xc9": 0.625, "xg0": 0.75, "xg1": 0.481, "xg2": 0.678, "xg3": 0.637, "xg4": 0.691, "xg5": 0.709, "xg6": 0.631, "xg7": 0.628, "xg8": 0.659, "xg9": 0.625, "xs0": 0.738, "xs1": 0.475, "xs2": 0.662, "xs3": 0.637, "xs4": 0.688, "xs5": 0.709, "xs6": 0.625, "xs7": 0.634, "xs8": 0.666, "xs9": 0.631, "xk0": 0.741, "xk1": 0.478, "xk2": 0.669, "xk3": 0.637, "xk4": 0.684, "xk5": 0.703, "xk6": 0.628, "xk7": 0.634, "xk8": 0.669, "xk9": 0.628, "xr0": 0.653, "xr1": 0.416, "xr2": 0.634, "xr3": 0.631, "xr4": 0.7, "xr5": 0.622, "xr6": 0.647, "xr7": 0.656, "xr8": 0.603, "xr9": 0.65, "xb0": 0.747, "xb1": 0.481, "xb2": 0.662, "xb3": 0.634, "xb4": 0.681, "xb5": 0.697, "xb6": 0.625, "xb7": 0.637, "xb8": 0.669, "xb9": 0.625, "fg0": 0.747, "fg1": 0.487, "fg2": 0.678, "fg3": 0.637, "fg4": 0.691, "fg5": 0.713, "fg6": 0.628, "fg7": 0.628, "fg8": 0.666, "fg9": 0.628, "fs0": 0.741, "fs1": 0.481, "fs2": 0.666, "fs3": 0.634, "fs4": 0.688, "fs5": 0.706, "fs6": 0.628, "fs7": 0.634, "fs8": 0.669, "fs9": 0.631, "gp0": 0.769, "gp1": 0.456, "gp2": 0.728, "gp3": 0.606, "gp4": 0.709, "gp5": 0.741, "gp6": 0.65, "gp7": 0.631, "gp8": 0.678, "gp9": 0.656, "gb0": 0.756, "gb1": 0.484, "gb2": 0.741, "gb3": 0.613, "gb4": 0.684, "gb5": 0.728, "gb6": 0.656, "gb7": 0.666, "gb8": 0.653, "gb9": 0.659, "gs0": 0.759, "gs1": 0.487, "gs2": 0.741, "gs3": 0.616, "gs4": 0.684, "gs5": 0.731, "gs6": 0.656, "gs7": 0.669, "gs8": 0.653, "gs9": 0.662, "p1": 0.481, "b1": 0.478, "b0": 0.741, "b2": 0.672, "b3": 0.637, "b4": 0.688, "b5": 0.709, "b6": 0.631, "b7": 0.634, "b8": 0.666, "b9": 0.631, "p0": 0.741, "p2": 0.675, "p3": 0.637, "p4": 0.684, "p5": 0.706, "p6": 0.625, "p7": 0.631, "p8": 0.666, "p9": 0.631};
+const palette=k=>k==='addrib'?ribPal():k==='addbow'?BOWS:({numflex:FLEX,numgrabo:GRABO,numfoil:F80,latex:PASTEL,bow:PASTEL,ribbon:PASTEL,chrome:METAL,num:FOIL,confetti:CONF,print:PRINT,star:STAR,heart:HEART,fig:FIGS})[k];
+
+let bgMode='room';
+function bgSVG(m){
+  const grain=`<filter id="bgn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter><filter id="bgb"><feGaussianBlur stdDeviation="6"/></filter><filter id="bgb2"><feGaussianBlur stdDeviation="14"/></filter>
+   <radialGradient id="bgv" cx=".5" cy=".42" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1630" stop-opacity=".16"/></radialGradient>
+   <radialGradient id="bgk" cx=".3" cy=".22" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+  const fin=`<rect width="400" height="440" fill="url(#bgk)"/><rect width="400" height="440" filter="url(#bgn)" opacity=".07"/><rect width="400" height="440" fill="url(#bgv)"/>`;
+  if(m==='room'){
+    let planks=''; for(let i=-14;i<=14;i++){const x1=200+i*30, x2=200+i*44; planks+=`<line x1="${x1}" y1="392" x2="${x2}" y2="440" stroke="#8a6342" stroke-opacity=".28" stroke-width=".7"/>`;}
+    [404,419,436].forEach((y,k)=>{for(let i=-8;i<=8;i++){const x=200+i*55+(k%2?27:0);planks+=`<line x1="${x}" y1="${y-6+k}" x2="${x+2}" y2="${y+6}" stroke="#8a6342" stroke-opacity=".18" stroke-width=".6"/>`;}});
+    let panels=''; [[18,120],[146,108],[262,120]].forEach(([x,w])=>{panels+=`<rect x="${x}" y="272" width="${w}" height="96" rx="2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><rect x="${x+1.5}" y="273.5" width="${w-3}" height="93" rx="1.5" fill="none" stroke="#8b6f5a" stroke-opacity=".14" stroke-width="1"/>`;});
+    return {defs:grain+`<linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe5da"/><stop offset="1" stop-color="#e2d4c5"/></linearGradient>
+      <linearGradient id="bgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98f69"/><stop offset="1" stop-color="#d0aa83"/></linearGradient>
+      <linearGradient id="bgr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
+     body:`<rect width="400" height="392" fill="url(#bgw)"/>
+      <g filter="url(#bgb2)" opacity=".55"><polygon points="20,0 170,0 250,392 60,392" fill="#fffaf0"/></g>
+      <g filter="url(#bgb)" opacity=".16"><rect x="88" y="0" width="9" height="392" fill="#6d5544" transform="skewX(11)"/><rect x="40" y="170" width="190" height="7" fill="#6d5544" transform="skewX(11)"/></g>
+      <line x1="0" y1="258" x2="400" y2="258" stroke="#fff" stroke-opacity=".8" stroke-width="3"/><line x1="0" y1="260.5" x2="400" y2="260.5" stroke="#8b6f5a" stroke-opacity=".15"/>${panels}
+      <rect y="377" width="400" height="15" fill="#f7f2ec"/><line x1="0" y1="377" x2="400" y2="377" stroke="#8b6f5a" stroke-opacity=".18"/>
+      <rect y="392" width="400" height="48" fill="url(#bgf)"/>${planks}<rect y="392" width="400" height="48" fill="url(#bgr)" opacity=".9"/><rect y="392" width="400" height="5" fill="#000" opacity=".08" filter="url(#bgb)"/>`+fin};
+  }
+  const pink=m==='pink', w0=pink?'#f8e9f6':'#f2efeb', w1=pink?'#ecd3ea':'#e2ddd7', f0=pink?'#efd8ec':'#e6e1db', f1=pink?'#f9eef8':'#f4f1ed';
+  return {defs:grain+`<linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w0}"/><stop offset=".82" stop-color="${w1}"/><stop offset=".9" stop-color="${f0}"/><stop offset="1" stop-color="${f1}"/></linearGradient>`,
+    body:`<rect width="400" height="440" fill="url(#bgw)"/><ellipse cx="200" cy="415" rx="230" ry="40" fill="#fff" opacity=".35" filter="url(#bgb2)"/>`+fin};
+}
+function setBg(m){bgMode=m;try{localStorage.setItem('vb_bg',m);}catch(e){}document.querySelectorAll('.bgbtn').forEach(b=>b.classList.toggle('on',b.dataset.bg===m));draw();}
+let ceilMode=false;
+function toggleCeil(){ceilMode=!ceilMode;const svg=$('svg');
+  svg.querySelectorAll('.bl').forEach(g=>g.style.transform=ceilMode?g.dataset.t:'none');
+  svg.querySelectorAll('.st').forEach(p=>{const d=ceilMode?p.dataset.b:p.dataset.a;p.style.d=`path('${d}')`;p.setAttribute('d',d);});
+  svg.querySelectorAll('.wtb').forEach(g=>g.style.opacity=ceilMode?0:1);
+  svg.querySelectorAll('.ceil').forEach(g=>g.style.opacity=ceilMode?1:0);
+  const cb=$('ceilbtn');cb.classList.toggle('on',ceilMode);cb.textContent=ceilMode?'🎈 Композицією':'☁️ Під стелю';}
+let type=TYPES[0], color=PASTEL[0], qty=1, items=[];
+const $=id=>document.getElementById(id);
+const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand();}
+
+function renderTypes(){
+  const b=t=>`<button class="${t.id===type.id?'on':''}" data-id="${t.id}">${t.name.replace('Цифра ','')}<small>${t.ptxt?t.ptxt:t.price<0?'від '+Math.min(...FIGS.map(f=>f[8]))+' грн':t.price?t.price+' грн':'ціну уточнимо'}${t.per&&!t.ptxt?' / цифра':''}</small></button>`;
+  $('types').innerHTML='<div class="tg">Латексні</div>'+TYPES.filter(t=>!t.per&&!t.fig&&!t.extra).map(b).join('')+'<div class="tg">Фольговані фігури</div>'+TYPES.filter(t=>t.fig).map(b).join('')+'<div class="tg">Фольговані цифри</div>'+TYPES.filter(t=>t.per).map(b).join('')+'<div class="tg">Додатково</div>'+TYPES.filter(t=>t.extra).map(b).join('');
+  $('types').querySelectorAll('button').forEach(b=>b.onclick=()=>{type=TYPES.find(t=>t.id===b.dataset.id);color=palette(type.kind)[0];qty=1;renderAll();});
+}
+let figQ='';
+const norm=t=>String(t).toLowerCase().replace(/[’'`ʼ]/g,'').replace(/ё/g,'е');
+function renderFig(){
+  const sw=$('sw'); sw.className='sw figmode'; sw.previousElementSibling.textContent='ФІГУРА';
+  const BABY='Малюкам', gl={g:'Дівчинка',b:'Хлопчик',a:'Нейтральні'};
+  const list=FIGS.map((f,i)=>[f,i]).filter(([f])=>figG==='n'? f[6]===BABY : f[6]!==BABY&&(f[5]===figG||f[5]==='a'));
+  const catOf=f=>figG==='n'?gl[f[5]]:f[6];
+  const cats=['Усі',...[...new Set(list.map(([f])=>catOf(f)))]]; if(!cats.includes(figCat)) figCat='Усі';
+  const pick=()=>{ const q=norm(figQ.trim());
+    if(q) return FIGS.map((f,i)=>[f,i]).filter(([f])=>q.split(/\s+/).every(w=>norm(f[0]+' '+f[6]+' '+f[7]).includes(w)));
+    return list.filter(([f])=>figCat==='Усі'||catOf(f)===figCat); };
+  const grid=sh=>sh.length?sh.map(([f,i])=>`<button data-i="${i}" class="${f===color?'on':''}" aria-label="${f[0]}"><img src="${f[2]}" alt="" loading="lazy">${f[0]}<small>${f[4]} · ${f[7]}</small><b style="color:#55006D;font-size:12px">${f[8]} грн</b></button>`).join('')
+    :`<div class="fnone">Нічого не знайдено 😔<br><small>Спробуйте інше слово: єдиноріг, кекс, машинка, ведмедик…</small></div>`;
+  const shown=pick();
+  sw.innerHTML=`<div class="fsearch"><input id="figq" type="search" inputmode="search" autocomplete="off" placeholder="🔍 Пошук фігурки: єдиноріг, кекс, машинка…" value="${figQ.replace(/"/g,'&quot;')}"></div>`+
+   `<div class="fbrowse" style="${figQ.trim()?'display:none':''}"><div class="ftabs"><button data-g="g" class="${figG==='g'?'on':''}">👧 Дівчинці</button><button data-g="b" class="${figG==='b'?'on':''}">👦 Хлопчику</button></div><div class="ftabs"><button data-g="n" class="${figG==='n'?'on':''}">🍼 Виписка з пологового</button></div>`+
+   `<div class="fcats">${cats.map(c=>`<button data-c="${c}" class="${c===figCat?'on':''}">${c}</button>`).join('')}</div></div>`+
+   `<div class="fgrid">${grid(shown)}</div>`;
+  const bindGrid=()=>sw.querySelectorAll('.fgrid button').forEach(b=>b.onclick=()=>{color=FIGS[+b.dataset.i];sw.querySelectorAll('.fgrid button').forEach(x=>x.classList.toggle('on',x===b));$('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;});
+  bindGrid();
+  const qi=$('figq'); qi.oninput=()=>{figQ=qi.value; const sh=pick(); sw.querySelector('.fgrid').innerHTML=grid(sh); sw.querySelector('.fbrowse').style.display=figQ.trim()?'none':''; bindGrid();
+    if(sh.length&&!sh.some(([f])=>f===color)){color=sh[0][0]; const b=sw.querySelector('.fgrid button'); if(b) b.classList.add('on'); $('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;}};
+  sw.querySelectorAll('.ftabs button').forEach(b=>b.onclick=()=>{figG=b.dataset.g;figCat='Усі';renderFig();});
+  sw.querySelectorAll('.fcats button').forEach(b=>b.onclick=()=>{figCat=b.dataset.c;renderFig();});
+  if(shown.length&&!shown.some(([f])=>f===color)) color=shown[0][0], sw.querySelector('.fgrid button').classList.add('on');
+  if(color&&color[8]!==undefined) $('cname').textContent=`${color[0]} · ${color[4]} · ${color[7]} · ${color[8]} грн`;
+  const ex=$('extra'); ex.innerHTML=''; ex.style.display='none'; $('qtyBox').style.display='flex'; $('q').textContent=qty;
+}
+function renderSw(){
+  if(type.kind==='fig') return renderFig();
+  $('sw').className='sw'; $('sw').previousElementSibling.textContent='КОЛІР';
+  const p=palette(type.kind);
+  $('sw').innerHTML=p.map((c,i)=>`<button aria-label="${c[0]}" class="${c[0]===color[0]?'on':''}" data-i="${i}" style="background:${c[1]==='multi'?'conic-gradient(#d8b25a,#f08bb8,#a9d6f0,#c9ccd2,#d8b25a)':c[1]}"></button>`).join('');
+  $('sw').querySelectorAll('button').forEach(b=>b.onclick=()=>{color=p[+b.dataset.i];renderSw();});
+  $('cname').textContent=color[0];
+  const ex=$('extra');
+  if(type.kind.indexOf('num')===0){ex.innerHTML='<input class="digits" id="digits" inputmode="numeric" maxlength="3" placeholder="Яка цифра? напр. 18" aria-label="Цифри">';ex.style.display='flex';$('qtyBox').style.display='none';}
+  else if(type.kind==='print'){ex.innerHTML='<select class="text" id="ptext" aria-label="Напис"><option>Happy Birthday</option><option>З днем народження</option><option>Хлопчик / Дівчинка</option><option>Love</option><option>Свій напис (уточнимо)</option></select>';ex.style.display='flex';$('qtyBox').style.display='flex';if(window.__pt)$('ptext').value=window.__pt;$('ptext').onchange=e=>window.__pt=e.target.value;}
+  else {ex.innerHTML='';ex.style.display='none';$('qtyBox').style.display='flex';}
+  if(type.kind==='addrib'){ex.innerHTML=`<div class="addons"><div class="ad"><span>Вид стрічки</span><button data-r="curl" class="${addRib==='curl'?'on':''}">Кручені · безкоштовно</button><button data-r="fish" class="${addRib==='fish'?'on':''}">Риб'ячий хвіст · +${RIB_PRICE} грн</button><button data-r="org" class="${addRib==='org'?'on':''}">Органза · +${RIB_PRICE} грн</button></div><div class="ad"><span>Поштучно — оберіть кількість нижче і «Додати», або одразу:</span><button class="allbtn" id="allbtn">✅ На всі латексні кульки (${latCount()})</button></div></div>`;ex.style.display='flex';
+    ex.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{addRib=b.dataset.r;color=ribPal()[0];renderSw();});}
+  if(type.kind==='addbow'){ex.innerHTML=`<div class="addons"><div class="ad"><span>Поштучно — оберіть кількість нижче і «Додати», або одразу:</span><button class="allbtn" id="allbtn">✅ На всі латексні кульки (${latCount()})</button></div></div>`;ex.style.display='flex';}
+  if(type.addon){const ab=$('allbtn'); if(ab) ab.onclick=()=>{ if(!latCount()){toast('Спочатку додайте латексні кульки');return;}
+    if(type.kind==='addbow') applyAll({bow:color[0]}); else applyAll({rib:color[4], ribc:color[5]||''});
+    toast((type.kind==='addbow'?'Бантики':'Стрічки')+' додано на всі латексні 💜'); };}
+  $('q').textContent=qty;
+}
+function renderAll(){renderTypes();renderSw();renderList();draw();}
+
+$('minus').onclick=()=>{qty=Math.max(1,qty-1);$('q').textContent=qty;};
+$('plus').onclick=()=>{qty=Math.min(30,qty+1);$('q').textContent=qty;};
+$('add').onclick=()=>{
+  if(type.kind.indexOf('num')===0){
+    const d=(($('digits')||{}).value||'').replace(/\D/g,'');
+    if(!d){toast('Напишіть цифру, напр. 5 або 18');return;}
+    items.push({t:type.id,c:color,digits:d,q:d.length});
+  } else {
+    const ex=type.kind==='print'?$('ptext').value:'';
+    const ab='', ar='', arc='';
+    if(type.addon&&!items.some(i=>ADDON_KINDS.includes(TYPES.find(t=>t.id===i.t).kind))) toast('Додайте ще латексні кульки — на них будуть '+(type.kind==='addbow'?'бантики':'стрічки'));
+    const same=items.find(i=>i.t===type.id&&(i.c===color||i.c[0]===color[0])&&i.text===ex&&(i.bow||'')===ab&&(i.rib||'')===ar&&(i.ribc||'')===arc);
+    if(same) same.q+=qty; else items.push({t:type.id,c:color,q:qty,text:ex,bow:ab,rib:ar,ribc:arc});
+  }
+  qty=1;renderAll();toast('Додано в композицію 💜');
+};
+function renderList(){
+  if(!items.length){$('list').innerHTML='<div class="none">Поки порожньо — додайте першу кульку</div>';}
+  else $('list').innerHTML=items.map((i,k)=>{const T=TYPES.find(t=>t.id===i.t);const bg=i.c[1]==='multi'?'conic-gradient(#d8b25a,#f08bb8,#a9d6f0,#c9ccd2)':i.c[1];
+    return `<div class="it"><span class="dot" style="background:${bg}"></span><span class="n">${T.name}${i.digits?' «'+i.digits+'»':''} · ${i.c[0]}${i.text?' · '+i.text:''}${addonText(i)?' · '+addonText(i):''}<br><small>${i.q} × ${priceOf(i)?priceOf(i)+' грн':(T.addon?'безкоштовно':'ціну уточнимо')}</small></span><b>${priceOf(i)?i.q*priceOf(i)+' грн':(T.addon?'0 грн':'—')}</b><button aria-label="Прибрати" data-k="${k}">×</button></div>`}).join('');
+  $('list').querySelectorAll('button').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.k,1);renderAll();});
+  const s=items.reduce((a,i)=>a+i.q*priceOf(i),0);
+  $('total').textContent=s+' грн';$('go').disabled=!s;
+}
+function sameProps(a,b){return a.t===b.t&&(a.c===b.c||a.c[0]===b.c[0])&&(a.text||'')===(b.text||'')&&(a.bow||'')===(b.bow||'')&&(a.rib||'')===(b.rib||'')&&(a.ribc||'')===(b.ribc||'');}
+function applyOne(k,patch){const it=items[k]; const nw=Object.assign({},it,patch,{q:1}); if(sameProps(it,nw)) return k;
+  it.q-=1; if(it.q<=0) items.splice(items.indexOf(it),1);
+  const same=items.find(i=>sameProps(i,nw)); if(same) same.q+=1; else items.push(nw); renderAll(); return items.indexOf(same||nw);}
+let pickAll=false;
+const isLat=i=>ADDON_KINDS.includes(TYPES.find(t=>t.id===i.t).kind);
+function latCount(){return items.filter(isLat).reduce((a,i)=>a+i.q,0);}
+function applyAll(patch){items.forEach(i=>{if(isLat(i)){const p=Object.assign({},patch); if('rib' in p&&p.rib&&!p.ribc&&(p.rib==='fish'||p.rib==='org')){const L=p.rib==='fish'?FISH:ORG; p.ribc=(L.find(f=>f[0]===i.ribc)||L[0])[0];} Object.assign(i,p);}});
+  const out=[]; items.forEach(i=>{const s=out.find(o=>sameProps(o,i)); if(s) s.q+=i.q; else out.push(i);}); items.splice(0,items.length,...out); renderAll();}
+function closePick(){const pk=$('pick'); if(pk) pk.classList.remove('show');}
+function openPick(k){const it=items[k]; if(!it) return closePick(); const T=TYPES.find(t=>t.id===it.t);
+  let pk=$('pick'); if(!pk){pk=document.createElement('div');pk.id='pick';document.body.appendChild(pk);}
+  const isNum=T.kind.indexOf('num')===0, lat=ADDON_KINDS.includes(T.kind);
+  const chip=(attr,val,on,label,col)=>`<button ${attr}="${val}" class="${on?'on':''}">${col?`<i style="background:${col}"></i>`:''}${label}</button>`;
+  let h=`<div class="pk-card"><div class="pk-h"><b>${T.name}${it.digits?' «'+it.digits+'»':''}</b><span>${it.c[0]}${addonText(it)?' · '+addonText(it):''}</span><button class="pk-x" aria-label="Закрити">×</button></div>`;
+  if(lat){
+    h+=`<div class="ad"><span>Застосувати</span>${chip('data-ps','1',!pickAll,'Тільки до цієї кульки')}${chip('data-ps','all',pickAll,'До всіх латексних ('+latCount()+')')}</div>`;
+    h+=`<div class="ad"><span>〰️ Стрічка</span>${chip('data-pr','',!it.rib,'Без')}${chip('data-pr','curl',it.rib==='curl','Кручені · безкоштовно')}${chip('data-pr','fish',it.rib==='fish',"Риб'ячий хвіст · +"+RIB_PRICE+' грн')}${chip('data-pr','org',it.rib==='org','Органза · +'+RIB_PRICE+' грн')}</div>`;
+    if(it.rib==='fish'||it.rib==='org'){const L=it.rib==='fish'?FISH:ORG; h+=`<div class="ad"><span>Колір стрічки</span>${L.map(f=>chip('data-pc',f[0],it.ribc===f[0],f[0],f[1])).join('')}</div>`;}
+    h+=`<div class="ad"><span>🎀 Бантики · +${BOW_PRICE} грн</span>${chip('data-pb','',!it.bow,'Без')}${BOWS.map(b=>chip('data-pb',b[0],it.bow===b[0],b[0],b[1])).join('')}</div>`;
+  }
+  h+=`<button class="pk-del">🗑 ${isNum?'Видалити цифру «'+it.digits+'»':'Видалити цю кульку'}</button></div>`;
+  pk.innerHTML=h; pk.classList.add('show');
+  pk.onclick=e=>{if(e.target===pk) closePick();};
+  pk.querySelector('.pk-x').onclick=closePick;
+  pk.querySelector('.pk-del').onclick=()=>{ if(isNum) items.splice(k,1); else {it.q-=1; if(it.q<=0) items.splice(k,1);} closePick(); renderAll(); toast('Видалено з композиції'); };
+  const go=patch=>{ if(pickAll){ const key={t:it.t,c0:it.c[0]}; applyAll(patch); const j=items.findIndex(i=>i.t===key.t&&i.c[0]===key.c0); openPick(j>=0?j:0);} else openPick(applyOne(k,patch)); };
+  pk.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{pickAll=b.dataset.ps==='all';openPick(k);});
+  pk.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const r=b.dataset.pr; const L=r==='fish'?FISH:r==='org'?ORG:null; go({rib:r, ribc:L?(L.find(f=>f[0]===it.ribc)||L[0])[0]:''});});
+  pk.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>go({ribc:b.dataset.pc}));
+  pk.querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>go({bow:b.dataset.pb}));
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1600);}
+
+// ---------- малювання ----------
+function shade(hex,a){if(!hex||hex[0]!=='#')return hex;let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);r=Math.round((f-r)*p+r);g=Math.round((f-g)*p+g);b=Math.round((f-b)*p+b);return `rgb(${r},${g},${b})`;}
+let gid=0;
+const BOWS=[['Чорні','#1d1a1c'],['Білі','#ffffff'],['Рожеві','#f29bbf'],['Червоні','#cf1f30']];
+let addBow='', addRib='curl', addRibC='Оливкова';
+function ribPal(){return addRib==='fish'?FISH.map(f=>[`Риб'ячий хвіст, ${f[0].toLowerCase()}`,f[1],null,0,'fish',f[0]]):addRib==='org'?ORG.map(f=>[`Органза, ${f[0].toLowerCase()}`,f[1],null,0,'org',f[0]]):[['Кручені (золото, рожеві, срібні)','multi',null,0,'curl','']];}
+let addOrgC='Біла';
+const ORG=[['Біла','#ffffff'],['Айворі','#f3e6c8'],['Пудрова','#ecc2bf'],['Рожева','#f3a7c6'],['Бузкова','#c9b3e6'],['Блакитна','#a8d4ee'],['Червона','#d0283a']];
+const FISH=[['Оливкова','#8a9466'],['Рожева','#f0a6c2'],['Червона','#c8202f'],['Жовта','#f2cf3d'],['Оранжева','#ef8a2c']];
+const ADDON_KINDS=['latex','print','chrome','confetti'];
+function addonText(i){return [i.bow?'бантики '+i.bow.toLowerCase():'', i.rib==='org'?'стрічка органза '+(i.ribc||'').toLowerCase():i.rib==='fish'?'стрічка «риб\'ячий хвіст» '+(i.ribc||'').toLowerCase():i.rib?'кручені стрічки':''].filter(Boolean).join(', ');}
+function balloon(x,y,r,it,T){
+  const o=balloon0(x,y,r,it,T);
+  if(it.bow){const bc=(BOWS.find(b=>b[0]===it.bow)||BOWS[0])[1], st=bc==='#ffffff'?'#bdb3b8':shade(bc,-.25), sz=r*.24;
+    const P=[[-.4,-.6,-18],[.42,-.45,24],[-.05,-.05,-6],[-.45,.4,22],[.38,.38,-16]];
+    P.forEach(([px,py,rt])=>{const bx=x+px*r, by=y+py*r;
+      o.body+=`<g transform="rotate(${rt} ${bx.toFixed(1)} ${by.toFixed(1)})" stroke="${st}" stroke-width=".35"><path d="M${bx},${by} C${bx-sz*1.1},${by-sz*.75} ${bx-sz*1.15},${by+sz*.55} ${bx},${by}Z M${bx},${by} C${bx+sz*1.1},${by-sz*.75} ${bx+sz*1.15},${by+sz*.55} ${bx},${by}Z" fill="${bc}"/><path d="M${bx},${by} q${-sz*.25},${sz*.6} ${-sz*.55},${sz*1.05} M${bx},${by} q${sz*.25},${sz*.6} ${sz*.5},${sz*1.1}" stroke="${bc}" stroke-width="${(sz*.22).toFixed(2)}" fill="none" stroke-linecap="round"/><circle cx="${bx}" cy="${by}" r="${(sz*.17).toFixed(2)}" fill="${bc}"/></g>`;});}
+  if(it.rib==='org'){const ky=y+r*1.08, oc=(ORG.find(f=>f[0]===it.ribc)||ORG[0])[1], ed=oc==='#ffffff'?'#d9d2d6':shade(oc,-.15), w=r*.26, L=r*3.1, n=34;
+    if(!it.__str)[[-1,0],[1,.6]].forEach(([sd,ph])=>{let A=[],B=[];for(let j=0;j<=n;j++){const t=j/n, yy=ky+r*.12+t*L*(sd<0?1:.86), cx=x+sd*r*.06+Math.sin(t*5+ph)*r*.1*(.3+t), ww=w*(.75+.25*Math.sin(t*7+ph));A.push(`${(cx-ww/2).toFixed(1)},${yy.toFixed(1)}`);B.push(`${(cx+ww/2).toFixed(1)},${yy.toFixed(1)}`);}
+      o.body+=`<path d="M${A.join(' L')} L${B.slice().reverse().join(' L')}Z" fill="${oc}" fill-opacity=".42" stroke="${ed}" stroke-opacity=".9" stroke-width=".45"/>`;});
+    const bw=r*.42; o.body+=`<g fill="${oc}" fill-opacity=".5" stroke="${ed}" stroke-width=".45"><path d="M${x},${ky+r*.1} C${x-bw},${ky-bw*.7} ${x-bw*1.1},${ky+bw*.6} ${x},${ky+r*.1}Z"/><path d="M${x},${ky+r*.1} C${x+bw},${ky-bw*.7} ${x+bw*1.1},${ky+bw*.6} ${x},${ky+r*.1}Z"/></g><circle cx="${x}" cy="${(ky+r*.1).toFixed(1)}" r="${(r*.07).toFixed(1)}" fill="${oc}" stroke="${ed}" stroke-width=".45"/>`;}
+  else if(it.rib==='fish'&&!it.__str){const ky=y+r*1.08, fc=(FISH.find(f=>f[0]===it.ribc)||FISH[0])[1], w=r*.14, L=r*2.9, n=30; let L1=[],R1=[];
+    for(let j=0;j<=n;j++){const t=j/n, yy=ky+t*L, sway=Math.sin(t*3.2)*r*.12*t, wob=Math.sin(j*1.9)*w*.16; L1.push(`${(x+sway-w/2+wob).toFixed(1)},${yy.toFixed(1)}`); R1.push(`${(x+sway+w/2-wob*.6).toFixed(1)},${yy.toFixed(1)}`);}
+    o.body+=`<path d="M${L1.join(' L')} L${R1.reverse().join(' L')}Z" fill="${fc}" stroke="${shade(fc,-.18)}" stroke-width=".35"/>`;}
+  else if(it.rib&&!it.__str){const ky=y+r*1.1, cols=['#d8b25a','#e9b7cf','#c9ccd2'];
+    o.body+=cols.map((cc,k)=>{const dx=(k-1)*r*.22;let d=`M${x},${ky}`;for(let j=1;j<=7;j++){const yy=ky+j*r*.2, xx=x+dx*j/7+(j%2?1:-1)*r*.16;d+=` Q${(xx+(j%2?r*.12:-r*.12)).toFixed(1)},${(yy-r*.1).toFixed(1)} ${xx.toFixed(1)},${yy.toFixed(1)}`;}return `<path d="${d}" stroke="${cc}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;}).join('');}
+  return o;
+}
+function balloon0(x,y,r,it,T){
+  const id='g'+(gid++); const c=it.c[1]==='multi'?'#f3e6df':it.c[1]; let defs='',body='';
+  const path=`M${x},${y-r*1.12} C${x+r*1.05},${y-r*1.12} ${x+r*1.08},${y+r*.35} ${x},${y+r*1.02} C${x-r*1.08},${y+r*.35} ${x-r*1.05},${y-r*1.12} ${x},${y-r*1.12}Z`;
+  if(T.kind==='chrome'&&!it.c[2]){
+    defs=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,.55)}"/><stop offset=".35" stop-color="${c}"/><stop offset=".55" stop-color="${shade(c,-.45)}"/><stop offset=".8" stop-color="${shade(c,.2)}"/><stop offset="1" stop-color="${shade(c,-.3)}"/></linearGradient>`;
+    body=`<path d="${path}" fill="url(#${id})"/><ellipse cx="${x-r*.38}" cy="${y-r*.55}" rx="${r*.22}" ry="${r*.34}" fill="#fff" opacity=".75" transform="rotate(-25 ${x-r*.38} ${y-r*.55})"/>`;
+  } else if(T.kind==='confetti'){
+    defs=`<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#f3e3dc" stop-opacity=".55"/></radialGradient>`;
+    const cols=it.c[1]==='multi'?['#d8b25a','#f08bb8','#86c8ec','#c9ccd2']:[it.c[1],shade(it.c[1],-.25)];
+    let dots='';for(let k=0;k<26;k++){const a=(k*137.5)%360*Math.PI/180,rr=r*.85*Math.sqrt((k+.5)/26);dots+=`<circle cx="${(x+Math.cos(a)*rr*.95).toFixed(1)}" cy="${(y-r*.05+Math.sin(a)*rr*1.0).toFixed(1)}" r="${(1.2+(k%3)*.7).toFixed(1)}" fill="${cols[k%cols.length]}"/>`;}
+    const hh=r*2.25, ww=hh*0.767;
+    body=`<image href="real/08.webp" x="${(x-ww/2).toFixed(1)}" y="${(y+r*1.12-hh).toFixed(1)}" width="${ww.toFixed(1)}" height="${hh.toFixed(1)}" opacity=".55"/>${dots}<ellipse cx="${x-r*.38}" cy="${y-r*.55}" rx="${r*.16}" ry="${r*.28}" fill="#fff" opacity=".9" transform="rotate(-25 ${x-r*.38} ${y-r*.55})"/>`;
+  } else if(it.c[2]){
+    const h=(T.kind==='star'||T.kind==='heart')?r*2.4:r*2.25, w=h*it.c[3];
+    body=`<image href="${it.c[2]}" x="${(x-w/2).toFixed(1)}" y="${(y+r*1.12-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    if(T.kind==='print'){const dark=['Чорний','Шоколадний','Темно-синій','Фіолетовий','Синій','Червоний','Графіт'].includes(it.c[0]);const tx=(it.text||'Happy Birthday').replace(/\(.*\)/,'').replace('Свій напис','Ваш напис');const words=tx.length>11?tx.split(' '):[tx];
+      body+=words.slice(0,3).map((wd,k)=>`<text x="${x}" y="${y-r*.1+(k-(words.length-1)/2)*r*.32}" text-anchor="middle" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="${r*.3}" fill="${dark?'#f3d68b':'#c79a3e'}">${wd}</text>`).join('');}
+    return {defs:'',body};
+  } else {
+    defs=`<radialGradient id="${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${shade(c,.35)}"/><stop offset=".7" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.18)}"/></radialGradient>`;
+    body=`<path d="${path}" fill="url(#${id})"/><ellipse cx="${x-r*.36}" cy="${y-r*.52}" rx="${r*.14}" ry="${r*.24}" fill="#fff" opacity=".55" transform="rotate(-25 ${x-r*.36} ${y-r*.52})"/>`;
+    if(T.kind==='print'){const dark=['#2a2a2e','#e0404b'].includes(c);const tx=(it.text||'Happy Birthday').replace(/\(.*\)/,'').replace('Свій напис','Ваш напис');const words=tx.length>11?tx.split(' '):[tx];
+      body+=words.slice(0,3).map((w,k)=>`<text x="${x}" y="${y-r*.05+(k-(words.length-1)/2)*r*.32}" text-anchor="middle" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="${r*.3}" fill="${dark?'#f3d68b':'#c79a3e'}">${w}</text>`).join('');}
+  }
+  return {defs,body:body+`<path d="M${x-3},${y+r*1.02} L${x+3},${y+r*1.02} L${x},${y+r*1.1}Z" fill="${shade(c,-.2)}"/>`};
+}
+function number(x,y,h,digits,it){
+  if(it.c[2]&&FLEXA[it.c[2]+'0']){ const hh=h*1.05; let ws=[...digits].map(d=>FLEXA[it.c[2]+d]?hh*FLEXA[it.c[2]+d]:hh*.62); const tw=ws.reduce((a,b)=>a+b,0)-(ws.length-1)*hh*.06; let cx=x-tw/2, body='', defs='';
+    [...digits].forEach((d,k)=>{ const w=ws[k]; if(FLEXA[it.c[2]+d]) body+=`<image href="real/flex/${it.c[2]}${d}.webp" x="${cx.toFixed(1)}" y="${(y-hh*.82).toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}"/>`;
+      else { const g=number(cx+w/2,y,h,d,{c:[it.c[0],it.c[1]]}); defs+=g.defs; body+=g.body; } cx+=w-hh*.06; });
+    return {defs,body,w:tw}; }
+  const id='n'+(gid++),c=it.c[1];
+  const defs=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,.55)}"/><stop offset=".4" stop-color="${c}"/><stop offset=".6" stop-color="${shade(c,-.35)}"/><stop offset="1" stop-color="${shade(c,.15)}"/></linearGradient>`;
+  return {defs,body:`<text x="${x}" y="${y}" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="${h}" fill="url(#${id})" stroke="${shade(c,-.3)}" stroke-width="2" stroke-linejoin="round" letter-spacing="-4">${digits}</text>`,w:h*.62*digits.length};
+}
+function draw(){
+  gid=0; const svg=$('svg'); const W=400,H=440, ax=200, ay=410;
+  $('empty').style.display=items.length?'none':'flex'; {const ph=$('pickhint'); if(ph) ph.style.display=items.length?'block':'none';}
+  const balls=[];items.forEach(i=>{const T=TYPES.find(t=>t.id===i.t);if(T.kind.indexOf('num')!==0&&T.kind!=='fig'&&!T.addon)for(let k=0;k<i.q;k++)balls.push({i,T});});
+  {const lat=balls.filter(b=>ADDON_KINDS.includes(b.T.kind)); let bi=0, ri=0;
+   items.forEach(i=>{const T=TYPES.find(t=>t.id===i.t); if(!T.addon)return;
+     for(let k=0;k<i.q;k++){ if(T.kind==='addbow'){const b=lat[bi++]; if(b){b.d=b.d||{}; b.d.bow=i.c[0];}}
+       else {const b=lat[ri++]; if(b){b.d=b.d||{}; b.d.rib=i.c[4]; b.d.ribc=i.c[5];}} } });}
+  const nums=items.filter(i=>{const k=TYPES.find(t=>t.id===i.t).kind;return k.indexOf('num')===0||k==='fig';});
+  let defs='',back='',strings='',front='';
+  const N=balls.length, hasN=nums.length>0, GY=416;
+  const wt=(x)=>`<ellipse cx="${x}" cy="${GY+21}" rx="19" ry="3.6" fill="#2a1630" opacity=".22" filter="url(#bgb)"/><path d="M${x-13},${GY+4} Q${x},${GY-10} ${x+13},${GY+4} L${x+10},${GY+19} Q${x},${GY+23} ${x-10},${GY+19}Z" fill="#55006D"/><text x="${x}" y="${GY+16}" text-anchor="middle" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="7.5" fill="#E2A9F1">Vibe</text>`;
+  // окремі цифри: кожна зі своєю стрічкою і тягарцем, позаду букета
+  const digs=[]; nums.forEach(i=>{const T=TYPES.find(t=>t.id===i.t);if(T.kind==='fig'){for(let k=0;k<i.q;k++)digs.push({i,T,fig:1});}else [...i.digits].forEach(d=>digs.push({i,T,d}));});
+  // ЄДИНИЙ МАСШТАБ: px на 1 см, щоб латекс (30 см), цифри (80/100 см) і фігури були в реальних пропорціях
+  const dimCm=o=>{if(o.fig){const ar=o.i.c[3], cm=Math.max(...o.i.c[4].match(/\d+/g).map(Number)); return ar>=1?[cm,cm/ar]:[cm*ar,cm];}
+    const h=o.T.big?100:80; const ph=o.i.c[2]&&FLEXA[o.i.c[2]+o.d]; return [h*(ph?FLEXA[o.i.c[2]+o.d]:0.62),h];};
+  // ФОНТАН за схемою: ряди знизу вгору; у ряду з 3 центральна кулька нижче й попереду, бокові вище й нахилені
+  const rowsUp = N<=0?[]: N===1?[1]: N===2?[1,1]: N===3?[1,1,1]: N===4?[1,2,1]: N===5?[1,2,2]: N===6?[2,2,2]: 
+    (()=>{const r=[];let left=N-3;while(left>=3){r.push(3);left-=3;} // знизу ряди по 3, далі 2, зверху 1
+      if(left===1){r.push(3,1);} else if(left===2){r.push(2,2,1);} else r.push(2,1); return r;})();
+  const FP=[]; {let y=0; rowsUp.forEach((c,ri)=>{const zig=(ri%2?1:-1);
+    if(c===3){[-1,0,1].forEach(j=>FP.push({x:j*1.0+zig*0.06, y:y-(j?0.34:0), rot:j*9, ri, j}));}
+    else if(c===2){[-1,1].forEach(j=>FP.push({x:j*0.55+zig*0.14, y:y-(j===zig?0.18:0), rot:j*6, ri, j}));}
+    else {const top=ri===rowsUp.length-1&&ri>0; FP.push({x: (ri===0||top)?0: zig*0.42, y:y, rot: (ri===0||top)?0: zig*7, ri, j:0});}
+    y-= (rowsUp[ri+1]===3||c===3)?1.22:1.02; });}
+  const fx0=Math.min(...FP.map(p=>p.x),0), fx1=Math.max(...FP.map(p=>p.x),0), fy0=Math.min(...FP.map(p=>p.y),0);
+  const LAT=30/2.25*1.3; // латекс трохи збільшено візуально // R (px) = LAT * s
+  const wf1 = N? ((fx1-fx0)+2.1)*LAT : 0, hf1 = N? ((0-fy0)+2.3)*LAT : 0;
+  const gapD=6, OV=(N&&digs.length)?0.72:1; // фонтан трохи заходить за цифри
+  const gapF=0;
+  const wd1 = digs.reduce((t,o)=>t+dimCm(o)[0],0), hd1 = digs.reduce((t,o)=>Math.max(t,dimCm(o)[1]),0);
+  const gapsW = gapD*Math.max(0,digs.length-1)+gapF;
+  const bottomY = GY-70, DB = GY-62; // низ букета і низ цифр/фігур
+  let sc = 2.0; // єдиний масштаб: см → px, пропорційно до кімнати
+  if(hf1) sc=Math.min(sc,(bottomY-18)/hf1);
+  if(hd1) sc=Math.min(sc,(DB-16)/hd1);
+  if(wf1+wd1) sc=Math.min(sc,(392-gapsW)/(wf1*OV+wd1));
+  const Wtot=(wf1*OV+wd1)*sc+gapsW; let x0=(400-Wtot)/2;
+  const bx = N? x0+wf1*sc/2 : 200, ay2=GY-6;
+  let dx = N? x0+wf1*OV*sc+gapF : x0;
+  digs.forEach((o,k)=>{const [wc,hc]=dimCm(o); const w=wc*sc, h=hc*sc; const ph=!o.fig&&o.i.c[2]&&FLEXA[o.i.c[2]+o.d];
+    let bodyD, bottom, top=DB-h;
+    if(o.fig){ top=DB-h-(hd1*sc-h)*0.35; bodyD=`<image href="${o.i.c[2]}" x="${dx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; bottom=top+h*0.96; }
+    else if(ph){ bodyD=`<image href="real/flex/${o.i.c[2]}${o.d}.webp" x="${dx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; bottom=top+h*0.98; }
+    else { const g=number(dx+w/2, top+h*0.88, h*0.95, o.d, {c:[o.i.c[0],o.i.c[1]]}); defs+=g.defs; bodyD=g.body; bottom=top+h*0.92; }
+    const rx=dx+w*0.5, wx = rx + (k%2?4:-4);
+    back+=`<path d="M${rx.toFixed(1)},${bottom.toFixed(1)} C${(rx+5).toFixed(1)},${((bottom+GY)/2).toFixed(1)} ${(wx-5).toFixed(1)},${((bottom+GY)/2+20).toFixed(1)} ${wx.toFixed(1)},${GY-6}" stroke="#e9e2d6" stroke-width="1.6" fill="none"/>`+`<g class="pick" data-k="${items.indexOf(o.i)}">${bodyD}</g>`;
+    o.wx=wx; dx+=w+gapD; });
+  let weights=digs.map(o=>wt(o.wx)).join('');
+  // букет-фонтан: щільна вертикальна колона рядами по 2–3 кульки
+  const groups=[];balls.forEach(bb=>{let g=groups.find(g=>g.i===bb.i);if(!g)groups.push(g={i:bb.i,a:[]});g.a.push(bb);});
+  const mix=[];let left=true;while(left){left=false;groups.forEach(g=>{if(g.a.length){mix.push(g.a.shift());left=true;}});}
+  let R = LAT*sc;
+  const fcx=(fx0+fx1)/2;
+  balls.length=0; {let k=0; rowsUp.forEach((c,ri)=>{const sl=mix.slice(k,k+c); for(let j=0;j<c;j++) balls.push(sl[(j+ri)%c]); k+=c;});}
+  const pts=FP.map(p=>[bx+(p.x-fcx)*R, bottomY - R*1.12 + p.y*R, p.rot]);
+  { const zi=pts.map((p,k)=>k).sort((a,b)=>pts[a][1]-pts[b][1]); const P2=zi.map(k=>pts[k]), B2=zi.map(k=>balls[k]); pts.splice(0,pts.length,...P2); balls.splice(0,balls.length,...B2); } // верхні кульки позаду
+  // позиції під стелею
+  const cr = Math.min(R, N>14? 30 : 36), perC = Math.max(1,Math.floor(372/(cr*1.75))), rowsC=Math.ceil(N/perC);
+  // під стелею: усі кульки в один ряд, рівномірно по всій ширині; через одну — трохи далі (менші), щоб було видно глибину
+  const cpos=[]; { const step=Math.min(cr*1.9, 364/Math.max(1,N)); const x0=200-step*(N-1)/2;
+    for(let k=0;k<N;k++){ const far=N*cr*1.9>364 && k%2===1, s=far?.86:1; cpos.push([x0+k*step, cr*1.12*s+2+(far?5:0)+((k*5)%3)*1.5, s]); } }
+  const ord=balls.map((b,k)=>k).sort((p,q)=>((p*7)%N)-((q*7)%N));
+  pts.forEach(([x,y,rot],k)=>{const bb=balls[k]; const r=R*(0.97+((k*7)%3)*0.02);
+    const [tx,ty,cs]=cpos[ord[k]]; const sc=cr*cs/R; 
+    const ey=ty+cr*cs*1.1, len=240+((k*7)%3)*5, NS=16;
+    // s0: та сама крива до тягарця, але розбита на NS шматків; s1: кручена стрічка під стелею (однакова кількість команд для плавної анімації)
+    const ax0=x, ay0=y+r*1.05, qcx=(x+bx)/2, qcy=(y+ay2)/2+15; const qb=t=>[(1-t)*(1-t)*ax0+2*(1-t)*t*qcx+t*t*bx,(1-t)*(1-t)*ay0+2*(1-t)*t*qcy+t*t*ay2];
+    const eff=Object.assign({},bb.i,bb.d||{},{__str:1}); const rb=eff.rib||'', wg=rb==='curl'?3:rb?1.6:0;
+    let s0=`M${ax0.toFixed(1)},${ay0.toFixed(1)}`, s1=`M${tx.toFixed(1)},${ey.toFixed(1)}`;
+    for(let j=1;j<=NS;j++){const [px,py]=qb(j/NS),[mx,my]=qb((j-.5)/NS); s0+=` Q${(mx+(j%2?wg:-wg)).toFixed(1)},${my.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
+      const st=len/NS, yy=ey+j*st, drift=((k%3)-1)*8*j/NS, amp=(j%2?1:-1)*(5+(k%2)*2)*((rb==='fish'||rb==='org')?.4:1); s1+=` Q${(tx+drift+amp).toFixed(1)},${(yy-st/2).toFixed(1)} ${(tx+drift).toFixed(1)},${yy.toFixed(1)}`;}
+    strings+=`<path class="st" data-a="${s0}" data-b="${s1}" d="${ceilMode?s1:s0}" style="d:path('${ceilMode?s1:s0}')" ${rb==='fish'?`stroke="${(FISH.find(f=>f[0]===eff.ribc)||FISH[0])[1]}" stroke-width="${(r*.15).toFixed(1)}"`:rb==='org'?`stroke="${(ORG.find(f=>f[0]===eff.ribc)||ORG[0])[1]}" stroke-opacity=".55" stroke-width="${(r*.26).toFixed(1)}"`:rb==='curl'?`stroke="#d8b25a" stroke-width="1.4"`:`stroke="#cbbfae" stroke-width="1"`} fill="none"/>`;
+    const o=balloon(x,y,r,eff,bb.T); defs+=o.defs;
+    const tf=`translate(${(tx-x).toFixed(1)}px,${(ty-y).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    front+=`<g class="bl pick" data-k="${items.indexOf(bb.i)}" data-t="${tf}" style="transform-box:fill-box;transform-origin:center;transform:${ceilMode?tf:'none'}"><g transform="rotate(${rot||0} ${x.toFixed(1)} ${(y+r*1.05).toFixed(1)})">${o.body}</g></g>`;});
+  const ceilDefs=`<linearGradient id="ceilg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55006D" stop-opacity=".10"/><stop offset="1" stop-color="#55006D" stop-opacity="0"/></linearGradient>`;
+  defs+=ceilDefs;
+  window.__ceilBg=`<g class="ceil" style="opacity:${ceilMode?1:0}"><rect x="0" y="0" width="400" height="26" fill="url(#ceilg)"/><line x1="0" y1="1" x2="400" y2="1" stroke="#55006D" stroke-opacity=".25" stroke-width="2"/></g>`;
+  if(N) weights+=`<g class="wtb tap" style="opacity:${ceilMode?0:1}">${wt(bx)}</g>`;
+  const weight=weights;
+  const WM=`<defs><pattern id="vbwm" width="200" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="0" y="30" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="15" fill="#55006D">Vibe Balloons</text><text x="100" y="75" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="15" fill="#55006D">Vibe Balloons</text></pattern></defs><rect x="0" y="0" width="400" height="440" fill="url(#vbwm)" opacity=".075" pointer-events="none"/><g pointer-events="none" opacity=".55"><text x="390" y="20" text-anchor="end" font-family="Lora,serif" font-style="italic" font-weight="700" font-size="11" fill="#55006D">Vibe Balloons</text><text x="390" y="31" text-anchor="end" font-family="Montserrat,sans-serif" font-size="7" letter-spacing="1" fill="#55006D">@vibe_balloons</text></g>`;
+  const BG=bgSVG(bgMode); svg.innerHTML=`<defs>${defs}${BG.defs}</defs>${BG.body}${window.__ceilBg||''}${strings}${front}${back}${weight}${WM}`;
+  const cb=$('ceilbtn'); cb.style.display=N?'block':'none'; cb.classList.toggle('on',ceilMode); cb.textContent=ceilMode?'🎈 Композицією':'☁️ Під стелю';
+  svg.querySelectorAll('.tap').forEach(e=>e.onclick=toggleCeil);
+  svg.querySelectorAll('.pick').forEach(e=>e.onclick=ev=>{ev.stopPropagation();openPick(+e.dataset.k);});
+}
+
+const BOT_API='https://script.google.com/macros/s/AKfycbzR5O0o5UZa6eIWLyo7z8u2MxwSLGMHzmuERYoQugN3v1pUlsLfhzrVS3NAjjTwx1xm-A/exec';
+const _imgCache={};
+async function toDataURL(u){if(_imgCache[u])return _imgCache[u];const b=await (await fetch(u)).blob();return _imgCache[u]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});}
+async function snapshot(){
+  const src=$('svg'), svg=src.cloneNode(true), W=1200, H=1320;
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg'); svg.setAttribute('width',W); svg.setAttribute('height',H);
+  await Promise.all([...svg.querySelectorAll('image')].map(async im=>{const h=im.getAttribute('href');if(h&&!h.startsWith('data:')){try{im.setAttribute('href',await toDataURL(h));}catch(e){}}}));
+  const xml=new XMLSerializer().serializeToString(svg);
+  const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  await new Promise((r,j)=>{img.onload=r;img.onerror=j;});
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const g=x.createRadialGradient(W/2,H*.35,10,W/2,H*.35,W*.8); g.addColorStop(0,'#ffffff'); g.addColorStop(.7,'#f6e8fa'); g.addColorStop(1,'#f3e0f8');
+  x.fillStyle=g; x.fillRect(0,0,W,H); x.drawImage(img,0,0,W,H);
+  x.imageSmoothingQuality='high'; return cv.toDataURL('image/jpeg',0.9);
+}
+let sending=false;
+$('go').onclick=async()=>{
+  if(sending) return;
+  const code=String(Date.now()).slice(-6);
+  const data={code,items:items.map(i=>({t:(TYPES.find(t=>t.id===i.t).addon?TYPES.find(t=>t.id===i.t).name:i.t),color:(TYPES.find(t=>t.id===i.t).kind==='fig'?`${i.c[0]} (${i.c[7]}, ${i.c[4]})`:i.c[0]),q:i.q,digits:i.digits||'',text:[i.text,addonText(i)].filter(Boolean).join(', '),sum:i.q*priceOf(i)})),total:items.reduce((a,i)=>a+i.q*priceOf(i),0)};
+  const inTg=tg&&tg.platform&&tg.platform!=='unknown';
+  if(!inTg){toast('У Telegram ця кнопка передасть замовлення боту 💜');return;}
+  sending=true; $('go').textContent='Надсилаємо…';
+  const u=tg.initDataUnsafe&&tg.initDataUnsafe.user, who=u?[u.first_name,u.last_name].filter(Boolean).join(' ')+(u.username?' (@'+u.username+')':''):'';
+  const post=b=>fetch(BOT_API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)});
+  try{ const img=await snapshot(); await Promise.race([post({vb:'photo',code,img,data,who,uid:u?u.id:''}),new Promise(r=>setTimeout(r,8000))]); }catch(e){}
+  if(u){ try{await post({vb:'order',uid:u.id,data});}catch(e){} tg.close(); }
+  else tg.sendData(JSON.stringify(data));
+};
+$("ceilbtn").onclick=toggleCeil;
+(function(){const st=document.querySelector('.stage'),mini=$('mini');let vis=true;
+  const upd=()=>{const has=items.length>0;mini.classList.toggle('show',has&&!vis);if(has&&!vis){mini.innerHTML=$('svg').outerHTML.replace('id="svg"','');}};
+  if('IntersectionObserver' in window){new IntersectionObserver(e=>{vis=e[0].isIntersecting;upd();},{threshold:0.15}).observe(st);}
+  mini.onclick=()=>st.scrollIntoView({behavior:'smooth',block:'start'});
+  const _d=draw; window.draw=draw=function(){_d.apply(this,arguments);upd();};
+})();
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage,.fgrid'))e.preventDefault();});
+document.addEventListener('dragstart',e=>{if(e.target.closest('.stage,.fgrid'))e.preventDefault();});
+(function(){const q=new URLSearchParams(location.search).get('type');const t=q&&TYPES.find(x=>x.id===q);
+  if(t){type=t;color=palette(t.kind)[0];qty=1;}})();
+function pickType(id){const t=TYPES.find(x=>x.id===id);if(t){type=t;color=palette(t.kind)[0];qty=1;}}
+function showPrice(){
+  const T=id=>TYPES.find(t=>t.id===id);
+  const svgB=(it,T_)=>{gid=0;const o=balloon(60,64,46,it,T_);return `<svg viewBox="0 0 120 160" width="100%" height="100%"><defs>${o.defs}</defs>${o.body}</svg>`;};
+  const img=src=>`<img src="${src}" alt="">`;
+  const tiles=[
+   ['pastel','Пастель','95 грн',svgB({c:PASTEL[2]},T('pastel'))],
+   ['print','З написом','100 грн',svgB({c:PRINT[8],text:'Happy Birthday'},T('print'))],
+   ['chrome','Хром','115 грн',svgB({c:METAL[0]},T('chrome'))],
+   ['confetti','З конфеті','120 грн',svgB({c:CONF[1]},T('confetti'))],
+   ['star45','Зірка 45 см','160 грн',img(STAR[20][2])],
+   ['heart45','Серце 45 см','160 грн',img(HEART[39][2])],
+   ['num80','Цифра 80 см','370 грн / цифра',img('real/flex/fg5.webp')],
+   ['flex100','Цифра 100 см Flex','500 грн / цифра',img('real/flex/p8.webp')],
+   ['grabo100','Цифра 100 см Grabo','580 грн / цифра',img('real/flex/gs8.webp')],
+   ['figure','Великі фігури','від '+Math.min(...FIGS.map(f=>f[8]))+' грн',img(FIGS[6][2])],
+  ];
+  let pv=document.getElementById('pv');
+  if(!pv){pv=document.createElement('div');pv.id='pv';document.body.appendChild(pv);
+   document.head.insertAdjacentHTML('beforeend',`<style>
+   #pv{position:fixed;inset:0;z-index:9999;overflow:auto;background:radial-gradient(circle at 50% 15%,#fff,#f6e8fa 70%,#efd9f6);color:#55006D;font-family:Montserrat,sans-serif;padding:18px 14px 26px;box-sizing:border-box}
+   #pv h1{font-family:Lora,serif;font-style:italic;font-weight:700;font-size:38px;margin:0;line-height:1}
+   #pv .sub{font-size:11px;letter-spacing:3px;font-weight:600;margin:6px 0 4px;color:#8a4aa0}
+   #pv .hint{font-size:13px;margin:0 0 14px;color:#6d2a85}
+   #pv .g{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px}
+   #pv .t{background:#fff;border:0;border-radius:20px;min-height:112px;display:flex;align-items:center;gap:8px;padding:8px 10px;box-shadow:0 4px 14px rgba(85,0,109,.10);cursor:pointer;text-align:left;color:inherit;font:inherit;transition:transform .1s}
+   #pv .t:active{transform:scale(.96);background:#fbf1fe}
+   #pv .p{width:64px;height:92px;display:flex;align-items:center;justify-content:center;flex:none}
+   #pv .p img{max-width:100%;max-height:100%;object-fit:contain}
+   #pv .n{font-size:14px;font-weight:700;line-height:1.15}#pv .pr{font-size:16px;font-weight:800;margin-top:4px}#pv .pr small{font-size:11px;font-weight:600;color:#8a4aa0}
+   #pv .f{margin-top:16px;text-align:center;font-size:13px;color:#6d2a85}
+   #pv .x{position:absolute;top:14px;right:14px;border:0;background:#55006D;color:#fff;border-radius:20px;padding:8px 14px;font:600 13px Montserrat,sans-serif}
+   </style>`);}
+  pv.innerHTML=`<button class="x" id="pvx">Конструктор →</button><h1>Прайс</h1><div class="sub">VIBE BALLOONS · ЦІНИ З ГЕЛІЄМ</div><div class="hint">👇 Натисніть на кульку — відкриється конструктор</div><div class="g">${tiles.map(([id,n,p,v])=>{const [a,b]=p.split(' / ');return `<button class="t" data-id="${id}"><div class="p">${v}</div><div><div class="n">${n}</div><div class="pr">${a}${b?` <small>/ ${b}</small>`:''}</div></div></button>`}).join('')}</div><div class="f">+380 63 162 14 97 · @vibe_balloons</div>`;
+  pv.style.display='block';
+  const close=()=>{pv.style.display='none';renderAll();const el=$('types');if(el)el.scrollIntoView({block:'start'});};
+  pv.querySelectorAll('.t').forEach(b=>b.onclick=()=>{pickType(b.dataset.id);close();});
+  document.getElementById('pvx').onclick=close;
+}
+document.querySelectorAll('.bgbtn').forEach(b=>{b.onclick=()=>setBg(b.dataset.bg);b.classList.toggle('on',b.dataset.bg===bgMode);});
+renderAll();
+if(new URLSearchParams(location.search).get('view')==='price')showPrice();
+(function(){if(new URLSearchParams(location.search).get('type')){const el=$('types');if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),300);}})();
+</script>
+</body>
+</html>
