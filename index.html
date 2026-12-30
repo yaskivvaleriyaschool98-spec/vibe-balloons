@@ -297,14 +297,7 @@ function balloon(x,y,r,it,T){
     const P=[[-.4,-.6,-18],[.42,-.45,24],[-.05,-.05,-6],[-.45,.4,22],[.38,.38,-16]];
     P.forEach(([px,py,rt])=>{const bx=x+px*r, by=y+py*r;
       o.body+=`<g transform="rotate(${rt} ${bx.toFixed(1)} ${by.toFixed(1)})" stroke="${st}" stroke-width=".35"><path d="M${bx},${by} C${bx-sz*1.1},${by-sz*.75} ${bx-sz*1.15},${by+sz*.55} ${bx},${by}Z M${bx},${by} C${bx+sz*1.1},${by-sz*.75} ${bx+sz*1.15},${by+sz*.55} ${bx},${by}Z" fill="${bc}"/><path d="M${bx},${by} q${-sz*.25},${sz*.6} ${-sz*.55},${sz*1.05} M${bx},${by} q${sz*.25},${sz*.6} ${sz*.5},${sz*1.1}" stroke="${bc}" stroke-width="${(sz*.22).toFixed(2)}" fill="none" stroke-linecap="round"/><circle cx="${bx}" cy="${by}" r="${(sz*.17).toFixed(2)}" fill="${bc}"/></g>`;});}
-  if(it.rib==='rain'){const ky=y+r*1.04, rc=(RAIN.find(f=>f[0]===it.ribc)||RAIN[0])[1], W=rc==='#ffffff', base=W?'#eceef2':rc, hi=W?'#ffffff':shade(rc,.75), mid=W?'#d4d8de':shade(rc,.25), dk=W?'#a9aeb7':shade(rc,-.45), L=r*3.4;
-    const gids=[0,1,2].map(v=>{const id='rn'+(gid++), st=[]; for(let q=0;q<=14;q++){const t=q/14, ph=(q+v*2)%4; st.push(`<stop offset="${t.toFixed(3)}" stop-color="${ph===0?hi:ph===1?mid:ph===2?dk:base}"/>`);} o.defs+=`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${ky.toFixed(1)}" x2="0" y2="${(ky+L).toFixed(1)}">${st.join('')}</linearGradient>`; return id;});
-    let g=''; const rnd=n=>{const v=Math.sin(n*12.9898+x*.7+y*.3)*43758.5453; return v-Math.floor(v);};
-    [-1,0,1].forEach((b,bi)=>{const bx=x+b*r*.13, n=12; for(let j=0;j<n;j++){const k=bi*31+j, sx=bx+(j-(n-1)/2)*r*.0105, ll=L*(.9+rnd(k)*.12), ex=sx+b*r*.22+(j-(n-1)/2)*r*.009; let d=`M${sx.toFixed(2)},${ky.toFixed(1)}`;
-      const seg=Math.round(ll/1.6); for(let q=1;q<=seg;q++){const t=q/seg; d+=` L${(sx+(ex-sx)*t+(q%2?.07:-.07)*(0.5+rnd(k+q))).toFixed(2)},${(ky+ll*t).toFixed(1)}`;}
-      g+=`<path d="${d}" stroke="url(#${gids[(j+bi)%3]})" stroke-width="${(.42+rnd(k+7)*.3).toFixed(2)}" stroke-opacity="${(.82+rnd(k+3)*.18).toFixed(2)}" fill="none" stroke-linejoin="round"/>`;}});
-    let sp=''; for(let q=0;q<14;q++){const sx=x+(rnd(q+50)-.5)*r*.62, sy=ky+r*.15+rnd(q+90)*L*.9, z=.35+rnd(q+20)*.55; sp+=`<path d="M${sx.toFixed(1)},${(sy-z*2).toFixed(1)} L${(sx+z*.35).toFixed(1)},${(sy-z*.35).toFixed(1)} L${(sx+z*2).toFixed(1)},${sy.toFixed(1)} L${(sx+z*.35).toFixed(1)},${(sy+z*.35).toFixed(1)} L${sx.toFixed(1)},${(sy+z*2).toFixed(1)} L${(sx-z*.35).toFixed(1)},${(sy+z*.35).toFixed(1)} L${(sx-z*2).toFixed(1)},${sy.toFixed(1)} L${(sx-z*.35).toFixed(1)},${(sy-z*.35).toFixed(1)}Z" fill="#ffffff" opacity="${(.55+rnd(q+5)*.4).toFixed(2)}"/>`;}
-    o.body+=`<g transform="rotate(${(-(it.__rot||0)).toFixed(1)} ${x} ${ky.toFixed(1)})">${g}${sp}<ellipse cx="${x}" cy="${(ky+r*.02).toFixed(1)}" rx="${(r*.2).toFixed(1)}" ry="${(r*.055).toFixed(1)}" fill="url(#${gids[0]})"/></g>`;}
+  if(it.rib==='rain'){}
   else if(it.rib==='org'){const ky=y+r*1.08, oc=(ORG.find(f=>f[0]===it.ribc)||ORG[0])[1], ed=oc==='#ffffff'?'#d9d2d6':shade(oc,-.15), w=r*.26, L=r*3.1, n=34;
     if(!it.__str)[[-1,0],[1,.6]].forEach(([sd,ph])=>{let A=[],B=[];for(let j=0;j<=n;j++){const t=j/n, yy=ky+r*.12+t*L*(sd<0?1:.86), cx=x+sd*r*.06+Math.sin(t*5+ph)*r*.1*(.3+t), ww=w*(.75+.25*Math.sin(t*7+ph));A.push(`${(cx-ww/2).toFixed(1)},${yy.toFixed(1)}`);B.push(`${(cx+ww/2).toFixed(1)},${yy.toFixed(1)}`);}
       o.body+=`<path d="M${A.join(' L')} L${B.slice().reverse().join(' L')}Z" fill="${oc}" fill-opacity=".42" stroke="${ed}" stroke-opacity=".9" stroke-width=".45"/>`;});
@@ -417,14 +410,20 @@ function draw(){
   const ord=balls.map((b,k)=>k).sort((p,q)=>((p*7)%N)-((q*7)%N));
   pts.forEach(([x,y,rot],k)=>{const bb=balls[k]; const r=R*(0.97+((k*7)%3)*0.02);
     const [tx,ty,cs]=cpos[ord[k]]; const sc=cr*cs/R; 
-    const ey=ty+cr*cs*1.1, NS=16; const rbx=(Object.assign({},bb.i,bb.d||{}).rib||''), len=rbx==='rain'?cr*cs*1.6:240+((k*7)%3)*5;
+    const ey=ty+cr*cs*1.1, NS=16; const rbx=(Object.assign({},bb.i,bb.d||{}).rib||''), len=rbx==='rain'?300+((k*7)%3)*12:240+((k*7)%3)*5;
     // s0: та сама крива до тягарця, але розбита на NS шматків; s1: кручена стрічка під стелею (однакова кількість команд для плавної анімації)
     const ax0=x, ay0=y+r*1.05, qcx=(x+bx)/2, qcy=(y+ay2)/2+15; const qb=t=>[(1-t)*(1-t)*ax0+2*(1-t)*t*qcx+t*t*bx,(1-t)*(1-t)*ay0+2*(1-t)*t*qcy+t*t*ay2];
     const eff=Object.assign({},bb.i,bb.d||{},{__str:1,__rot:rot||0}); const rb=eff.rib||'', wg=rb==='curl'?3:rb?1.6:0;
-    let s0=`M${ax0.toFixed(1)},${ay0.toFixed(1)}`, s1=`M${tx.toFixed(1)},${ey.toFixed(1)}`;
-    for(let j=1;j<=NS;j++){const [px,py]=qb(j/NS),[mx,my]=qb((j-.5)/NS); s0+=` Q${(mx+(j%2?wg:-wg)).toFixed(1)},${my.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
-      const st=len/NS, yy=ey+j*st, drift=rb==='rain'?0:((k%3)-1)*8*j/NS, amp=rb==='rain'?0:(j%2?1:-1)*(5+(k%2)*2)*((rb==='fish'||rb==='org')?.4:1); s1+=` Q${(tx+drift+amp).toFixed(1)},${(yy-st/2).toFixed(1)} ${(tx+drift).toFixed(1)},${yy.toFixed(1)}`;}
-    strings+=`<path class="st" data-a="${s0}" data-b="${s1}" d="${ceilMode?s1:s0}" style="d:path('${ceilMode?s1:s0}')" ${rb==='fish'?`stroke="${(FISH.find(f=>f[0]===eff.ribc)||FISH[0])[1]}" stroke-width="${(r*.15).toFixed(1)}"`:rb==='org'?`stroke="${(ORG.find(f=>f[0]===eff.ribc)||ORG[0])[1]}" stroke-opacity=".55" stroke-width="${(r*.26).toFixed(1)}"`:rb==='curl'?`stroke="#d8b25a" stroke-width="1.4"`:`stroke="#cbbfae" stroke-width="1"`} fill="none"${rb==='rain'?' stroke-opacity="0"':''}/>`;
+    const mk=(dx,wgx,lf=1,fan=0)=>{let s0=`M${(ax0+dx).toFixed(1)},${ay0.toFixed(1)}`, s1=`M${(tx+dx).toFixed(1)},${ey.toFixed(1)}`;
+    for(let j=1;j<=NS;j++){const [px,py]=qb(j/NS),[mx,my]=qb((j-.5)/NS); s0+=` Q${(mx+dx+(j%2?wgx:-wgx)).toFixed(1)},${my.toFixed(1)} ${(px+dx*(1-.6*j/NS)).toFixed(1)},${py.toFixed(1)}`;
+      const st=len*lf/NS, yy=ey+j*st, drift=rb==='rain'?Math.sin(j*.9+k+dx)*.35+fan*j/NS:((k%3)-1)*8*j/NS, amp=rb==='rain'?0:(j%2?1:-1)*(5+(k%2)*2)*((rb==='fish'||rb==='org')?.4:1); s1+=` Q${(tx+dx+drift+amp).toFixed(1)},${(yy-st/2).toFixed(1)} ${(tx+dx+drift).toFixed(1)},${yy.toFixed(1)}`;}
+    return [s0,s1];};
+    if(rb==='rain'){const rc=(RAIN.find(f=>f[0]===eff.ribc)||RAIN[0])[1], W=rc==='#ffffff', C=W?['#ffffff','#c9cdd4','#eef0f3','#a9aeb7']:rc==='#d6dbe0'?['#c3c9d1','#8e96a1','#f4f6f8','#a7aeb8']:[rc,shade(rc,.6),shade(rc,-.35),shade(rc,.25)];
+      const rn=n=>{const v=Math.sin(n*12.9898+k*7.1)*43758.5453;return v-Math.floor(v);};
+      [-1,0,1].forEach(sp=>{for(let f=0;f<6;f++){const q=(sp+1)*6+f, dx=sp*3.4+(f-2.5)*.38, [a0,a1]=mk(dx,0.25,.9+rn(q)*.12,sp*2.2+(f-2.5)*.9);
+        strings+=`<path class="st" data-a="${a0}" data-b="${a1}" d="${ceilMode?a1:a0}" style="d:path('${ceilMode?a1:a0}')" stroke="${C[f%4]}" stroke-width="${(.32+rn(q+40)*.28).toFixed(2)}" stroke-opacity="${(.8+rn(q+9)*.2).toFixed(2)}" stroke-dasharray="${f%3===1?(4+rn(q)*6).toFixed(1)+' 0.8 '+(2+rn(q+2)*5).toFixed(1)+' 0.6':'none'}" fill="none"/>`;}});}
+    else {const [s0,s1]=mk(0,wg);
+    strings+=`<path class="st" data-a="${s0}" data-b="${s1}" d="${ceilMode?s1:s0}" style="d:path('${ceilMode?s1:s0}')" ${rb==='fish'?`stroke="${(FISH.find(f=>f[0]===eff.ribc)||FISH[0])[1]}" stroke-width="${(r*.15).toFixed(1)}"`:rb==='org'?`stroke="${(ORG.find(f=>f[0]===eff.ribc)||ORG[0])[1]}" stroke-opacity=".55" stroke-width="${(r*.26).toFixed(1)}"`:rb==='curl'?`stroke="#d8b25a" stroke-width="1.4"`:`stroke="#cbbfae" stroke-width="1"`} fill="none"/>`;}
     const o=balloon(x,y,r,eff,bb.T); defs+=o.defs;
     const tf=`translate(${(tx-x).toFixed(1)}px,${(ty-y).toFixed(1)}px) scale(${sc.toFixed(3)})`;
     front+=`<g class="bl pick" data-k="${items.indexOf(bb.i)}" data-t="${tf}" style="transform-box:fill-box;transform-origin:center;transform:${ceilMode?tf:'none'}"><g transform="rotate(${rot||0} ${x.toFixed(1)} ${(y+r*1.05).toFixed(1)})">${o.body}</g></g>`;});
