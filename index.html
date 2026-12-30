@@ -526,6 +526,8 @@ $('go').onclick=async()=>{
   else tg.sendData(JSON.stringify(data));
 };
 $("ceilbtn").onclick=toggleCeil;
+// запис кожного, хто відкрив конструктор у Telegram (бот перевіряє підпис Telegram)
+try{ if(tg&&tg.initData&&typeof BOT_API!=='undefined') fetch(BOT_API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({vb:'open',init:tg.initData})}).catch(()=>{}); }catch(e){}
 $("splitbtn").onclick=()=>{splitMode=!splitMode; slotOrder=[]; offs={}; draw();};
 initDrag();
 // ===== «Збери за мене»: композиція з опису =====
