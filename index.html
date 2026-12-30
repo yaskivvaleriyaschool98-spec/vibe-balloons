@@ -436,9 +436,22 @@ function draw(){
   const groups=[];balls.forEach(bb=>{let g=groups.find(g=>g.i===bb.i);if(!g)groups.push(g={i:bb.i,a:[]});g.a.push(bb);});
   const mix=[];let left=true;while(left){left=false;groups.forEach(g=>{if(g.a.length){mix.push(g.a.shift());left=true;}});}
   let R = LAT*sc;
-  const mixF=NF.map(()=>[]); mix.forEach((b,k)=>mixF[two?k%2:0].push(b));
+  // кожен колір порівну між фонтанами
+  const ckey=b=>b.i.t+'|'+b.i.c[0]+'|'+(b.i.rib||'')+(b.i.ribc||'');
+  const byC={}; mix.forEach(b=>{(byC[ckey(b)]=byC[ckey(b)]||[]).push(b);});
+  const mixF=NF.map(()=>[]);
+  Object.values(byC).sort((a,b)=>b.length-a.length).forEach(arr=>{ const st=two&&mixF[1].length<mixF[0].length?1:0; arr.forEach((b,j)=>mixF[two?(st+j)%2:0].push(b)); });
+  if(two){ const cnt=(f,k)=>mixF[f].filter(b=>ckey(b)===k).length;
+    for(let g=0;g<40&&mixF[0].length!==NF[0];g++){ const from=mixF[0].length>NF[0]?0:1, to=1-from;
+      const k=Object.keys(byC).sort((a,b)=>(cnt(to,a)-cnt(from,a))-(cnt(to,b)-cnt(from,b)))[0]; const idx=mixF[from].findIndex(b=>ckey(b)===k); mixF[to].push(mixF[from].splice(idx,1)[0]); } }
+  // у фонтані сусідні кульки — різних кольорів
+  const arrange=(f,mx)=>{ const left={}; mx.forEach(b=>{(left[ckey(b)]=left[ckey(b)]||[]).push(b);}); const P=f.FP, out=new Array(P.length), keyAt=new Array(P.length);
+    const ordr=P.map((p,k)=>k).sort((a,b)=>P[a].ri-P[b].ri||P[a].x-P[b].x);
+    ordr.forEach(sIdx=>{ const ban=new Set(); ordr.forEach(t=>{ if(keyAt[t]&&Math.hypot(P[t].x-P[sIdx].x,P[t].y-P[sIdx].y)<1.45) ban.add(keyAt[t]); });
+      const ks=Object.keys(left).filter(k=>left[k].length).sort((a,b)=>left[b].length-left[a].length); const k=ks.find(x=>!ban.has(x))||ks[0]; if(!k) return; keyAt[sIdx]=k; out[sIdx]=left[k].shift(); });
+    return out.filter(Boolean).length===P.length?out:mx; };
   balls.length=0; const pts=[], pbx=[], pfi=[];
-  FPS.forEach((f,fi)=>{const fcx=(f.fx0+f.fx1)/2, mx=mixF[fi]; let k=0; f.rowsUp.forEach((c,ri)=>{const sl=mx.slice(k,k+c); for(let j=0;j<c;j++) balls.push(sl[(j+ri)%c]); k+=c;}); f.FP.forEach(p=>{pts.push([bxs[fi]+(p.x-fcx)*R, bottomY - R*1.12 + p.y*R, p.rot]); pbx.push(bxs[fi]); pfi.push(fi);});});
+  FPS.forEach((f,fi)=>{const fcx=(f.fx0+f.fx1)/2; arrange(f,mixF[fi]).forEach(b=>balls.push(b)); f.FP.forEach(p=>{pts.push([bxs[fi]+(p.x-fcx)*R, bottomY - R*1.12 + p.y*R, p.rot]); pbx.push(bxs[fi]); pfi.push(fi);});});
   if(slotOrder.length!==balls.length) slotOrder=balls.map((b,k)=>k); else { const B0=balls.slice(); slotOrder.forEach((src,k)=>{balls[k]=B0[src];}); }
   const slot=balls.map((b,k)=>k);
   { const zi=pts.map((p,k)=>k).sort((a,b)=>pts[a][1]-pts[b][1]); const P2=zi.map(k=>pts[k]), B2=zi.map(k=>balls[k]), X2=zi.map(k=>pbx[k]), F2=zi.map(k=>pfi[k]), S2=zi.map(k=>slot[k]); pts.splice(0,pts.length,...P2); balls.splice(0,balls.length,...B2); pbx.splice(0,pbx.length,...X2); pfi.splice(0,pfi.length,...F2); slot.splice(0,slot.length,...S2); }
